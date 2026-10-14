@@ -1,0 +1,36 @@
+# Secrets
+.env
+*.env.local
+*.pem
+*.key
+*.p12
+*.jks
+
+# Build
+target/
+.mvn/wrapper/maven-wrapper.jar
+*.class
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Python (agents, later phases)
+__pycache__/
+.venv/
+*.pyc
+
+# Node (dashboard, later phases)
+node_modules/
+dist/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
