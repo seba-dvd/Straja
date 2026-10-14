@@ -19,6 +19,7 @@
     <description>Self-hosted mini-SOC: monitoring, threat intel, incidents and automated response</description>
 
     <modules>
+        <module>common</module>
     </modules>
 
     <properties>

@@ -1,0 +1,3 @@
+com.straja.common.security.StrajaServletSecurityAutoConfiguration
+com.straja.common.security.StrajaReactiveSecurityAutoConfiguration
+com.straja.common.error.ProblemDetailsAutoConfiguration
