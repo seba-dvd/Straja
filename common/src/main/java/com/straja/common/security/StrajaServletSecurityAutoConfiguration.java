@@ -28,9 +28,9 @@ public class StrajaServletSecurityAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    JwtAuthenticationConverter jwtAuthenticationConverter() {
+    JwtAuthenticationConverter jwtAuthenticationConverter(StrajaSecurityProperties properties) {
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-        converter.setJwtGrantedAuthoritiesConverter(new KeycloakAuthoritiesConverter());
+        converter.setJwtGrantedAuthoritiesConverter(new KeycloakAuthoritiesConverter(properties.audience()));
         converter.setPrincipalClaimName("preferred_username");
         return converter;
     }

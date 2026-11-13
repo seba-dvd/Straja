@@ -26,9 +26,9 @@ public class StrajaReactiveSecurityAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    ReactiveJwtAuthenticationConverterAdapter reactiveJwtAuthenticationConverter() {
+    ReactiveJwtAuthenticationConverterAdapter reactiveJwtAuthenticationConverter(StrajaSecurityProperties properties) {
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-        converter.setJwtGrantedAuthoritiesConverter(new KeycloakAuthoritiesConverter());
+        converter.setJwtGrantedAuthoritiesConverter(new KeycloakAuthoritiesConverter(properties.audience()));
         converter.setPrincipalClaimName("preferred_username");
         return new ReactiveJwtAuthenticationConverterAdapter(converter);
     }

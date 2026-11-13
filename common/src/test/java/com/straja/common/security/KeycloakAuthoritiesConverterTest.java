@@ -12,17 +12,27 @@ import org.springframework.security.oauth2.jwt.Jwt;
 
 class KeycloakAuthoritiesConverterTest {
 
-    private final KeycloakAuthoritiesConverter converter = new KeycloakAuthoritiesConverter();
+    private final KeycloakAuthoritiesConverter converter = new KeycloakAuthoritiesConverter("straja-api");
 
     @Test
-    void mapsRealmRolesAndScopes() {
+    void mapsRealmRolesApiClientRolesAndScopes() {
         Jwt jwt = jwt(Map.of(
                 "realm_access", Map.of("roles", List.of("ANALYST", "VIEWER")),
-                "scope", "openid profile incident.signals"));
+                "resource_access", Map.of(
+                        "straja-api", Map.of("roles", List.of("incident.signals")),
+                        "account", Map.of("roles", List.of("manage-account"))),
+                "scope", "openid profile"));
 
         assertThat(converter.convert(jwt)).extracting(GrantedAuthority::getAuthority)
-                .containsExactlyInAnyOrder("ROLE_ANALYST", "ROLE_VIEWER",
-                        "SCOPE_openid", "SCOPE_profile", "SCOPE_incident.signals");
+                .containsExactlyInAnyOrder("ROLE_ANALYST", "ROLE_VIEWER", "PERM_incident.signals",
+                        "SCOPE_openid", "SCOPE_profile");
+    }
+
+    @Test
+    void ignoresRolesOfOtherClients() {
+        Jwt jwt = jwt(Map.of("resource_access", Map.of("account", Map.of("roles", List.of("incident.signals")))));
+
+        assertThat(converter.convert(jwt)).isEmpty();
     }
 
     @Test
