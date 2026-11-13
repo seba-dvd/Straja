@@ -22,6 +22,18 @@ spring:
           time_zone: UTC
   flyway:
     enabled: true
+  security:
+    oauth2:
+      client:
+        registration:
+          incident-service:
+            provider: keycloak
+            client-id: monitor-service
+            client-secret: ${MONITOR_CLIENT_SECRET:}
+            authorization-grant-type: client_credentials
+        provider:
+          keycloak:
+            token-uri: ${KEYCLOAK_TOKEN_URI:http://localhost:8180/realms/straja/protocol/openid-connect/token}
   data:
     web:
       pageable:
@@ -34,6 +46,9 @@ straja:
     audience: straja-api
   monitor:
     allowed-targets: ${MONITOR_ALLOWED_TARGETS:}
+    signals:
+      incident-service-url: ${INCIDENT_SERVICE_URL:http://localhost:8083}
+      repeat-interval: ${MONITOR_SIGNAL_REPEAT_INTERVAL:5m}
 
 management:
   endpoints:

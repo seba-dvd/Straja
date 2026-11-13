@@ -2,6 +2,7 @@ package com.straja.monitor.repository;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import com.straja.monitor.domain.CheckResult;
 import com.straja.monitor.domain.CheckStatus;
@@ -15,6 +16,8 @@ import org.springframework.data.repository.query.Param;
 public interface CheckResultRepository extends JpaRepository<CheckResult, Long> {
 
     Page<CheckResult> findByCheckIdAndCheckedAtBetween(Long checkId, Instant from, Instant to, Pageable pageable);
+
+    Optional<CheckResult> findFirstByCheckIdOrderByIdDesc(Long checkId);
 
     @Query("""
             select r.status as status, count(r) as count
