@@ -1,15 +1,19 @@
 package com.straja.monitor.service;
 
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 
 import com.straja.common.error.BusinessRuleException;
 import com.straja.common.error.NotFoundException;
 import com.straja.common.security.ActorResolver;
 import com.straja.monitor.api.dto.CheckRequest;
 import com.straja.monitor.domain.Check;
+import com.straja.monitor.domain.CheckResult;
 import com.straja.monitor.domain.CheckSpec;
 import com.straja.monitor.repository.AssetRepository;
 import com.straja.monitor.repository.CheckRepository;
+import com.straja.monitor.repository.CheckResultRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -25,14 +29,17 @@ public class CheckService {
     static final int DEFAULT_HTTP_PORT = 80;
     static final int DEFAULT_HTTPS_PORT = 443;
     static final String DEFAULT_HTTP_PATH = "/";
+    static final Duration DEFAULT_RESULTS_WINDOW = Duration.ofHours(24);
 
     private final CheckRepository checks;
     private final AssetRepository assets;
+    private final CheckResultRepository results;
     private final Clock clock;
 
-    public CheckService(CheckRepository checks, AssetRepository assets, Clock clock) {
+    public CheckService(CheckRepository checks, AssetRepository assets, CheckResultRepository results, Clock clock) {
         this.checks = checks;
         this.assets = assets;
+        this.results = results;
         this.clock = clock;
     }
 
@@ -72,6 +79,19 @@ public class CheckService {
     public void delete(Long id) {
         checks.delete(get(id));
         log.info("Check {} deleted by {}", id, ActorResolver.currentActor());
+    }
+
+    @Transactional(readOnly = true)
+    public Page<CheckResult> results(Long checkId, Instant from, Instant to, Pageable pageable) {
+        if (!checks.existsById(checkId)) {
+            throw new NotFoundException("Check", checkId);
+        }
+        Instant end = to != null ? to : clock.instant();
+        Instant start = from != null ? from : end.minus(DEFAULT_RESULTS_WINDOW);
+        if (start.isAfter(end)) {
+            throw new BusinessRuleException("from must not be after to");
+        }
+        return results.findByCheckIdAndCheckedAtBetween(checkId, start, end, pageable);
     }
 
     /** Applies per-type defaults and cross-field rules that Bean Validation cannot express. */

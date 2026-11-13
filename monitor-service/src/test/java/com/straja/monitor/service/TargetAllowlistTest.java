@@ -5,13 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 
-import com.straja.monitor.config.MonitorProperties;
 import org.junit.jupiter.api.Test;
 
 class TargetAllowlistTest {
 
-    private final TargetAllowlist allowlist = new TargetAllowlist(new MonitorProperties(
-            List.of("demo-nginx", " Router.Home ", "10.20.0.0/16", "2001:db8::/32", "")));
+    private final TargetAllowlist allowlist = new TargetAllowlist(List.of("demo-nginx", " Router.Home ", "10.20.0.0/16", "2001:db8::/32", ""));
 
     @Test
     void allowsListedHostnamesCaseInsensitively() {
@@ -37,16 +35,16 @@ class TargetAllowlistTest {
 
     @Test
     void emptyAllowlistAllowsNothing() {
-        TargetAllowlist empty = new TargetAllowlist(new MonitorProperties(List.of()));
+        TargetAllowlist empty = new TargetAllowlist(List.of());
 
         assertThat(empty.isAllowed("127.0.0.1")).isFalse();
     }
 
     @Test
     void rejectsInvalidCidrConfiguration() {
-        assertThatThrownBy(() -> new TargetAllowlist(new MonitorProperties(List.of("example.com/24"))))
+        assertThatThrownBy(() -> new TargetAllowlist(List.of("example.com/24")))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new TargetAllowlist(new MonitorProperties(List.of("10.0.0.0/33"))))
+        assertThatThrownBy(() -> new TargetAllowlist(List.of("10.0.0.0/33")))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 }

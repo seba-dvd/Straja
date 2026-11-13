@@ -102,6 +102,11 @@ public class Check {
         this.nextRunAt = checkedAt.plus(Duration.ofSeconds(intervalSeconds));
     }
 
+    /** A run that did not happen: schedule the next one without touching status or streak. */
+    public void skip(Instant now) {
+        this.nextRunAt = now.plus(Duration.ofSeconds(intervalSeconds));
+    }
+
     /** DOWN for alerting purposes only once the failure streak reaches the threshold. */
     public boolean isFailing() {
         return consecutiveFailures >= failureThreshold;

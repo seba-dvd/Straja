@@ -9,6 +9,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import com.straja.monitor.config.MonitorProperties;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -22,12 +23,17 @@ public class TargetAllowlist {
     private final Set<String> hostnames;
     private final List<Cidr> cidrs;
 
+    @Autowired
     public TargetAllowlist(MonitorProperties properties) {
-        this.hostnames = properties.allowedTargets().stream()
+        this(properties.allowedTargets());
+    }
+
+    TargetAllowlist(List<String> allowedTargets) {
+        this.hostnames = allowedTargets.stream()
                 .map(String::trim).filter(entry -> !entry.isEmpty() && !entry.contains("/"))
                 .map(entry -> entry.toLowerCase(Locale.ROOT))
                 .collect(Collectors.toUnmodifiableSet());
-        this.cidrs = properties.allowedTargets().stream()
+        this.cidrs = allowedTargets.stream()
                 .map(String::trim).filter(entry -> entry.contains("/"))
                 .map(Cidr::parse)
                 .toList();

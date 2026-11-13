@@ -5,9 +5,13 @@ import java.net.URI;
 import com.straja.common.api.PageResponse;
 import com.straja.monitor.api.dto.AssetRequest;
 import com.straja.monitor.api.dto.AssetResponse;
+import com.straja.monitor.api.dto.AssetStatusResponse;
 import com.straja.monitor.api.dto.CheckRequest;
 import com.straja.monitor.api.dto.CheckResponse;
+import com.straja.monitor.api.dto.UptimeResponse;
+import com.straja.monitor.api.dto.UptimeWindow;
 import com.straja.monitor.service.AssetService;
+import com.straja.monitor.service.AssetStatusService;
 import com.straja.monitor.service.CheckService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -25,6 +29,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -34,10 +39,12 @@ public class AssetController {
 
     private final AssetService assetService;
     private final CheckService checkService;
+    private final AssetStatusService statusService;
 
-    public AssetController(AssetService assetService, CheckService checkService) {
+    public AssetController(AssetService assetService, CheckService checkService, AssetStatusService statusService) {
         this.assetService = assetService;
         this.checkService = checkService;
+        this.statusService = statusService;
     }
 
     @PostMapping
@@ -92,5 +99,20 @@ public class AssetController {
     public PageResponse<CheckResponse> listChecks(@PathVariable Long id,
             @ParameterObject @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.ASC) Pageable pageable) {
         return PageResponse.of(checkService.listForAsset(id, pageable), CheckResponse::from);
+    }
+
+    @GetMapping("/{id}/status")
+    @PreAuthorize("hasRole('VIEWER')")
+    @Operation(summary = "Current status of an asset and each of its checks",
+            description = "DOWN once any check reaches its failure threshold; DEGRADED for slow or not-yet-confirmed failures.")
+    public AssetStatusResponse status(@PathVariable Long id) {
+        return statusService.status(id);
+    }
+
+    @GetMapping("/{id}/uptime")
+    @PreAuthorize("hasRole('VIEWER')")
+    @Operation(summary = "Uptime percentage of an asset", description = "window: 24h (default), 7d or 30d.")
+    public UptimeResponse uptime(@PathVariable Long id, @RequestParam(defaultValue = "24h") UptimeWindow window) {
+        return statusService.uptime(id, window);
     }
 }
