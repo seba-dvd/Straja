@@ -1,0 +1,148 @@
+{
+  "realm": "straja",
+  "displayName": "Straja",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 10,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "roles": {
+    "realm": [
+      { "name": "VIEWER", "description": "Read-only access to Straja" },
+      {
+        "name": "ANALYST",
+        "description": "Manage assets and checks, triage incidents",
+        "composite": true,
+        "composites": { "realm": ["VIEWER"] }
+      },
+      {
+        "name": "ADMIN",
+        "description": "Full access, including deletions",
+        "composite": true,
+        "composites": { "realm": ["ANALYST"] }
+      }
+    ],
+    "client": {
+      "straja-api": [
+        { "name": "incident.signals", "description": "Machine permission: post monitor signals to incident-service" }
+      ]
+    }
+  },
+  "clients": [
+    {
+      "clientId": "straja-api",
+      "name": "Straja API (resource server)",
+      "description": "Represents the Straja APIs. Holds machine permissions as client roles; no login flows.",
+      "enabled": true,
+      "publicClient": false,
+      "bearerOnly": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "straja-web",
+      "name": "Straja web clients (Swagger UI, Postman, dashboard)",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "protocol": "openid-connect",
+      "redirectUris": [
+        "http://localhost:8080/*",
+        "http://localhost:5173/*",
+        "https://oauth.pstmn.io/v1/callback"
+      ],
+      "webOrigins": ["http://localhost:8080", "http://localhost:5173"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:8080/*##http://localhost:5173/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "straja-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "straja-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "monitor-service",
+      "name": "monitor-service (machine client)",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${MONITOR_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocol": "openid-connect",
+      "protocolMappers": [
+        {
+          "name": "straja-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "straja-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-monitor-service",
+      "enabled": true,
+      "serviceAccountClientId": "monitor-service",
+      "clientRoles": { "straja-api": ["incident.signals"] }
+    },
+    {
+      "username": "admin",
+      "enabled": true,
+      "email": "admin@straja.local",
+      "emailVerified": true,
+      "firstName": "Dev",
+      "lastName": "Admin",
+      "realmRoles": ["ADMIN"],
+      "credentials": [{ "type": "password", "value": "${DEV_ADMIN_PASSWORD}", "temporary": false }]
+    },
+    {
+      "username": "analyst",
+      "enabled": true,
+      "email": "analyst@straja.local",
+      "emailVerified": true,
+      "firstName": "Dev",
+      "lastName": "Analyst",
+      "realmRoles": ["ANALYST"],
+      "credentials": [{ "type": "password", "value": "${DEV_ANALYST_PASSWORD}", "temporary": false }]
+    },
+    {
+      "username": "viewer",
+      "enabled": true,
+      "email": "viewer@straja.local",
+      "emailVerified": true,
+      "firstName": "Dev",
+      "lastName": "Viewer",
+      "realmRoles": ["VIEWER"],
+      "credentials": [{ "type": "password", "value": "${DEV_VIEWER_PASSWORD}", "temporary": false }]
+    }
+  ]
+}
