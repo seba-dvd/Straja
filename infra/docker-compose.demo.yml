@@ -1,0 +1,30 @@
+# Demo targets to monitor: containers you own, on their own network.
+# Only monitor-service can reach them; they cannot reach MySQL, Redis or Keycloak.
+#
+#   docker stop demo-nginx    -> one incident within about a minute
+#   docker start demo-nginx   -> the incident resolves itself
+
+services:
+  demo-nginx:
+    image: nginxinc/nginx-unprivileged:1.29-alpine   # non-root nginx, listens on 8080
+    container_name: demo-nginx
+    restart: "no"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [demo]
+
+  demo-ssh:
+    image: lscr.io/linuxserver/openssh-server:latest   # sshd on 2222, key-only, no accounts configured
+    container_name: demo-ssh
+    restart: "no"
+    environment:
+      PASSWORD_ACCESS: "false"
+      SUDO_ACCESS: "false"
+    networks: [demo]
+
+  monitor-service:
+    networks: [straja, demo]
+
+networks:
+  demo:
+    name: straja-demo

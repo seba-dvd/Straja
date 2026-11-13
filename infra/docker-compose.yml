@@ -1,8 +1,14 @@
 name: straja
 
-# Only the gateway (8080) and Keycloak (8180) publish ports. Everything else stays on the internal network.
+# The whole platform. Only the gateway (8080) and Keycloak (8180) publish ports, both on loopback;
+# MySQL, Redis and the services are reachable only on the internal Docker network.
+#
 # Usage (from the repo root):
-#   docker compose -f infra/docker-compose.yml --env-file .env up -d
+#   docker compose -f infra/docker-compose.yml -f infra/docker-compose.demo.yml --env-file .env up -d --build
+
+x-java-build: &java-build
+  context: ..
+  dockerfile: Dockerfile
 
 services:
   mysql:
@@ -66,6 +72,145 @@ services:
       timeout: 5s
       retries: 30
       start_period: 30s
+    networks: [straja]
+
+  monitor-service:
+    image: straja/monitor-service:local
+    build:
+      <<: *java-build
+      args:
+        MODULE: monitor-service
+    depends_on:
+      mysql: {condition: service_healthy}
+      keycloak: {condition: service_healthy}
+    environment:
+      DB_HOST: mysql
+      MONITOR_DB_PASSWORD: ${MONITOR_DB_PASSWORD}
+      # Tokens carry the public issuer; keys and tokens are fetched over the internal network (ADR 0002).
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/straja
+      KEYCLOAK_JWKS_URI: http://keycloak:8080/realms/straja/protocol/openid-connect/certs
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+      KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/straja/protocol/openid-connect/token
+      MONITOR_CLIENT_SECRET: ${MONITOR_CLIENT_SECRET}
+      INCIDENT_SERVICE_URL: http://incident-service:8083
+      # Only hosts listed here may be checked (assets you own).
+      MONITOR_ALLOWED_TARGETS: ${MONITOR_ALLOWED_TARGETS:-}
+      MONITOR_SIGNAL_REPEAT_INTERVAL: ${MONITOR_SIGNAL_REPEAT_INTERVAL:-5m}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8081/actuator/health/readiness | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    networks: [straja]
+
+  incident-service:
+    image: straja/incident-service:local
+    build:
+      <<: *java-build
+      args:
+        MODULE: incident-service
+    depends_on:
+      mysql: {condition: service_healthy}
+      keycloak: {condition: service_healthy}
+    environment:
+      DB_HOST: mysql
+      INCIDENT_DB_PASSWORD: ${INCIDENT_DB_PASSWORD}
+      # Tokens carry the public issuer; keys and tokens are fetched over the internal network (ADR 0002).
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/straja
+      KEYCLOAK_JWKS_URI: http://keycloak:8080/realms/straja/protocol/openid-connect/certs
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8083/actuator/health/readiness | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    networks: [straja]
+
+  intel-service:
+    image: straja/intel-service:local
+    build:
+      <<: *java-build
+      args:
+        MODULE: intel-service
+    depends_on:
+      mysql: {condition: service_healthy}
+      keycloak: {condition: service_healthy}
+    environment:
+      DB_HOST: mysql
+      INTEL_DB_PASSWORD: ${INTEL_DB_PASSWORD}
+      # Tokens carry the public issuer; keys and tokens are fetched over the internal network (ADR 0002).
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/straja
+      KEYCLOAK_JWKS_URI: http://keycloak:8080/realms/straja/protocol/openid-connect/certs
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8082/actuator/health/readiness | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    networks: [straja]
+
+  gateway:
+    image: straja/gateway:local
+    build:
+      <<: *java-build
+      args:
+        MODULE: gateway
+    depends_on:
+      redis: {condition: service_healthy}
+      keycloak: {condition: service_healthy}
+      monitor-service: {condition: service_healthy}
+      incident-service: {condition: service_healthy}
+      intel-service: {condition: service_healthy}
+    environment:
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      MONITOR_SERVICE_URL: http://monitor-service:8081
+      INCIDENT_SERVICE_URL: http://incident-service:8083
+      INTEL_SERVICE_URL: http://intel-service:8082
+      # Tokens carry the public issuer; keys and tokens are fetched over the internal network (ADR 0002).
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/straja
+      KEYCLOAK_JWKS_URI: http://keycloak:8080/realms/straja/protocol/openid-connect/certs
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+      GATEWAY_RATE_LIMIT_PER_SECOND: ${GATEWAY_RATE_LIMIT_PER_SECOND:-20}
+      GATEWAY_RATE_LIMIT_BURST: ${GATEWAY_RATE_LIMIT_BURST:-40}
+    ports:
+      # The single public entry. Loopback only for local use. TODO(phase5): HTTPS via Caddy.
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health/readiness | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
     networks: [straja]
 
 volumes:
