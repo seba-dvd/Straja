@@ -23,6 +23,7 @@
         <module>monitor-service</module>
         <module>incident-service</module>
         <module>intel-service</module>
+        <module>gateway</module>
     </modules>
 
     <properties>

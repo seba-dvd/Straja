@@ -1,0 +1,90 @@
+server:
+  port: 8080
+  shutdown: graceful
+
+spring:
+  application:
+    name: gateway
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2s
+  cloud:
+    gateway:
+      server:
+        webflux:
+          default-filters:
+            - name: RequestRateLimiter
+              args:
+                rate-limiter: "#{@redisRateLimiter}"
+                key-resolver: "#{@principalOrIpKeyResolver}"
+          # Only /api/** and the API docs are routed. There is deliberately no route to /internal/**.
+          routes:
+            - id: monitor
+              uri: ${MONITOR_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/assets/**,/api/checks/**
+            - id: incident
+              uri: ${INCIDENT_SERVICE_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/incidents/**
+            - id: intel
+              uri: ${INTEL_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/intel/**
+            - id: monitor-docs
+              uri: ${MONITOR_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/v3/api-docs/monitor
+              filters:
+                - SetPath=/v3/api-docs
+            - id: incident-docs
+              uri: ${INCIDENT_SERVICE_URL:http://localhost:8083}
+              predicates:
+                - Path=/v3/api-docs/incident
+              filters:
+                - SetPath=/v3/api-docs
+            - id: intel-docs
+              uri: ${INTEL_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/v3/api-docs/intel
+              filters:
+                - SetPath=/v3/api-docs
+
+straja:
+  security:
+    issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/straja}
+    jwk-set-uri: ${KEYCLOAK_JWKS_URI:http://localhost:8180/realms/straja/protocol/openid-connect/certs}
+    audience: straja-api
+  gateway:
+    rate-limit:
+      replenish-rate: ${GATEWAY_RATE_LIMIT_PER_SECOND:20}
+      burst-capacity: ${GATEWAY_RATE_LIMIT_BURST:40}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+# One Swagger UI for all services, with a Keycloak login (authorization code + PKCE) on the Authorize button.
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    urls:
+      - name: monitor-service
+        url: /v3/api-docs/monitor
+      - name: incident-service
+        url: /v3/api-docs/incident
+      - name: intel-service
+        url: /v3/api-docs/intel
+    oauth:
+      client-id: straja-web
+      use-pkce-with-authorization-code-grant: true
+      scopes: openid
