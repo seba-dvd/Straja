@@ -248,9 +248,12 @@ Each phase ends in a working, demoable state. **Never start the next phase befor
 
 ## 8. Current status
 
-- **Current phase:** Phase 1 — not started
-- **Done:** —
-- **Next:** —
+- **Current phase:** Phase 1 — in progress (approved plan: `~/.claude/plans/pasted-content-id-9133-read-claude-md-snappy-meadow.md`)
+- **Versions (verified 2026-10-14):** Spring Boot 4.1.1, Spring Cloud 2025.1.3, Keycloak 26.8.1, springdoc 3.1.1, Testcontainers 2.0.5, Maven 3.9.16 via wrapper.
+- **Done (committed, all tests green):** common (JWT security, ProblemDetail), infra base (MySQL, Redis, Keycloak realm), monitor-service (CRUD, scheduler on virtual threads, status/uptime, signaling to incident-service), incident-service (signals with dedup, lifecycle, audit log, Telegram alerts), intel-service skeleton, gateway (routes, JWT, roles, Redis rate limit, Swagger aggregation).
+- **In progress (uncommitted, not verified):** `Dockerfile`, `.dockerignore`, full `infra/docker-compose.yml`, `infra/docker-compose.demo.yml`, `.env.example` additions. The image build was started but its result was not checked.
+- **Next:** check `docker compose ... build` and `up`, fix and commit; then CI workflow (actions/checkout v7, setup-java v6), Postman collection, DoD script, ADRs 0001-0006, README; then walk the Definition of Done end to end (Telegram needs a bot token).
+- **Notes:** run tests with `TESTCONTAINERS_RYUK_DISABLED=true ./mvnw verify` on this machine (Ryuk killed containers once); machine permission is the `straja-api` client role `incident.signals` (ADR 0004 still to write).
 - **Decisions log:** see `docs/adr/`
 
 *(Keep this section updated at the end of every working session.)*
