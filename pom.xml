@@ -22,6 +22,7 @@
         <module>common</module>
         <module>monitor-service</module>
         <module>incident-service</module>
+        <module>intel-service</module>
     </modules>
 
     <properties>
