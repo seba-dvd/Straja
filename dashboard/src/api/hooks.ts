@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, fetchAll, MAX_PAGE_SIZE } from './client';
 import type {
-  Alert, Asset, AssetRequest, AssetStatus, Check, CheckRequest, CheckResult, Incident, IncidentEvent,
+  Alert, Asset, AssetRequest, AssetStatus, AttackEvent, AttackSource, AttackStatus, AttackSummary, AttackWindow, Check, CheckRequest, CheckResult, Incident, IncidentEvent,
   IncidentStatus, IntelStatus, IpReputation, LatencySeries, Page, RecentLookup, Severity, TimeWindow, Uptime,
 } from './types';
 
@@ -166,3 +166,45 @@ export const useIpLookup = (ip: string, enabled: boolean) => {
 
 export const useRecentLookups = () =>
   useQuery({ queryKey: ['intel', 'lookups'], queryFn: () => api<Page<RecentLookup>>('GET', '/api/intel/lookups?size=10') });
+
+export const useAttackStatus = (enabled = true) =>
+  useQuery({
+    queryKey: ['attacks', 'status'],
+    queryFn: () => api<AttackStatus>('GET', '/api/attacks/status'),
+    refetchInterval: LIVE,
+    enabled,
+  });
+
+export const useAttackSummary = (source: AttackSource, window: AttackWindow, enabled: boolean) =>
+  useQuery({
+    queryKey: ['attacks', 'summary', source, window],
+    queryFn: () => api<AttackSummary>('GET', `/api/attacks/summary?source=${source}&window=${window}`),
+    refetchInterval: SLOW,
+    enabled,
+  });
+
+export const useAttackEvents = (source: AttackSource, ip: string, page: number, enabled: boolean) =>
+  useQuery({
+    queryKey: ['attacks', 'events', source, ip, page],
+    queryFn: () => {
+      const query = new URLSearchParams({ source, page: String(page), size: '15' });
+      if (ip) query.set('ip', ip);
+      return api<Page<AttackEvent>>('GET', `/api/attacks/events?${query}`);
+    },
+    refetchInterval: SLOW,
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+
+export const usePractice = () => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (action: 'start' | 'remove') =>
+      api<undefined>(action === 'start' ? 'POST' : 'DELETE', '/api/attacks/practice'),
+    // Practice opens and closes real incidents, so both areas change.
+    onSuccess: () => Promise.all([
+      client.invalidateQueries({ queryKey: ['attacks'] }),
+      client.invalidateQueries({ queryKey: ['incidents'] }),
+    ]),
+  });
+};

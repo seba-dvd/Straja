@@ -118,12 +118,14 @@ export interface Incident {
   id: number;
   assetId: number | null;
   assetName: string | null;
-  source: 'HONEYPOT' | 'PROBE' | 'MONITOR';
-  type: 'ASSET_DOWN' | 'TLS_EXPIRING' | 'NEW_OPEN_PORT';
+  source: 'HONEYPOT' | 'PROBE' | 'MONITOR' | 'SIMULATION';
+  type: 'ASSET_DOWN' | 'TLS_EXPIRING' | 'NEW_OPEN_PORT' | 'ATTACK';
   severity: Severity;
   status: IncidentStatus;
   title: string;
   mitreTechnique: string | null;
+  srcIp: string | null;
+  ruleId: string | null;
   occurrenceCount: number;
   openedAt: string;
   lastSeenAt: string;
@@ -182,4 +184,68 @@ export interface Alert {
   detail: string | null;
   createdAt: string;
   sentAt: string | null;
+}
+
+export type AttackSource = 'HONEYPOT' | 'SIMULATION';
+export const ATTACK_WINDOWS = ['24h', '7d', '30d'] as const;
+export type AttackWindow = (typeof ATTACK_WINDOWS)[number];
+
+export interface DetectionRule {
+  id: string;
+  title: string;
+  description: string;
+  mitre: string;
+  severity: Severity;
+  sendsMessage: boolean;
+}
+
+export interface AttackStatus {
+  honeypotEnabled: boolean;
+  honeypotEvents: number;
+  lastHoneypotEventAt: string | null;
+  practiceEvents: number;
+  lookupsEnabled: boolean;
+  rules: DetectionRule[];
+  rulesProblem: string | null;
+}
+
+export interface Attacker {
+  ip: string;
+  countryCode: string | null;
+  networkOwner: string | null;
+  riskScore: number | null;
+  events: number;
+  lastSeenAt: string;
+}
+
+export interface ValueCount {
+  value: string;
+  count: number;
+}
+
+export interface AttackSummary {
+  from: string;
+  to: string;
+  events: number;
+  attackers: number;
+  loginsTried: number;
+  loginsSucceeded: number;
+  bucketSeconds: number;
+  timeline: { at: string; events: number }[];
+  topAttackers: Attacker[];
+  topCountries: { countryCode: string; attackers: number; events: number }[];
+  topUsernames: ValueCount[];
+  topPasswords: ValueCount[];
+  topCommands: ValueCount[];
+}
+
+export interface AttackEvent {
+  id: number;
+  type: 'CONNECTION' | 'LOGIN_FAILED' | 'LOGIN_SUCCEEDED' | 'COMMAND' | 'FILE_DOWNLOAD';
+  srcIp: string;
+  username: string | null;
+  password: string | null;
+  command: string | null;
+  sessionId: string | null;
+  occurredAt: string;
 }

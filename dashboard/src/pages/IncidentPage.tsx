@@ -1,8 +1,8 @@
 import { ChevronLeft } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { useIncident, useIncidentAction, useIncidentAlerts, useIncidentEvents } from '../api/hooks';
-import type { IncidentEvent } from '../api/types';
+import { useAttackStatus, useIncident, useIncidentAction, useIncidentAlerts, useIncidentEvents } from '../api/hooks';
+import type { Incident, IncidentEvent } from '../api/types';
 import { useSession } from '../auth/session';
 import { Ago, IncidentBadge, LoadError, SeverityBadge, Skeleton } from '../components/ui';
 import { dateTime, duration, label, plural } from '../lib/format';
@@ -47,7 +47,9 @@ function IncidentDetail({ id }: { id: number }) {
       <section aria-label="Key facts" className="uptimes">
         <div className="figure"><span>{incident.resolvedAt ? 'Lasted' : 'Ongoing for'}</span><strong>{duration(end - Date.parse(incident.openedAt))}</strong><small>Since {dateTime(incident.openedAt)}</small></div>
         <div className="figure"><span>Last seen</span><strong><Ago at={incident.lastSeenAt} now={now} /></strong><small>{plural(incident.occurrenceCount, 'report')}</small></div>
-        <div className="figure"><span>Device</span><strong>{incident.assetId ? <Link to={`/assets/${incident.assetId}`}>{incident.assetName}</Link> : 'None'}</strong><small>Found by {label(incident.source)}</small></div>
+        {incident.srcIp
+          ? <div className="figure"><span>Attacker</span><strong><Link to={`/attacks?source=${incident.source}&ip=${encodeURIComponent(incident.srcIp)}`}>{incident.srcIp}</Link></strong><small>{incident.source === 'SIMULATION' ? 'Made up for practice' : 'Seen by the honeypot'}</small></div>
+          : <div className="figure"><span>Device</span><strong>{incident.assetId ? <Link to={`/assets/${incident.assetId}`}>{incident.assetName}</Link> : 'None'}</strong><small>Found by {label(incident.source)}</small></div>}
       </section>
 
       <div className="columns columns-wide">
@@ -64,6 +66,7 @@ function IncidentDetail({ id }: { id: number }) {
         </section>
         <div>
           {incident.type === 'ASSET_DOWN' && !incident.resolvedAt && <OfflineHelp />}
+          {incident.type === 'ATTACK' && <AttackHelp incident={incident} canEdit={canEdit} />}
           {canEdit && <Triage id={id} status={incident.status} />}
           <section>
             <h2>Messages sent</h2>
@@ -97,6 +100,30 @@ function OfflineHelp() {
         <li>Did its address change? Compare it with the device list on your router.</li>
       </ol>
       <p className="muted">When it answers again, Straja closes this incident for you.</p>
+    </section>
+  );
+}
+
+function AttackHelp({ incident, canEdit }: { incident: Incident; canEdit: boolean }) {
+  const rule = useAttackStatus().data?.rules.find((candidate) => candidate.id === incident.ruleId);
+  const practice = incident.source === 'SIMULATION';
+  return (
+    <section className="triage">
+      <h2>What this means</h2>
+      {rule && <p>{rule.description}</p>}
+      <p>
+        {practice
+          ? 'This is practice. The attack and the address are made up, and nobody touched your devices.'
+          : 'This happened on the honeypot, a fake computer. Your own devices were not attacked here.'}
+      </p>
+      {!practice && !incident.resolvedAt && (
+        <ol className="steps">
+          <li>{canEdit && incident.srcIp ? <Link to={`/lookup?ip=${encodeURIComponent(incident.srcIp)}`}>Look up the address</Link> : 'Look up the address'} to see what others report.</li>
+          <li>Block it on your router if it also contacts your home.</li>
+          <li>Make sure none of your devices uses a password from the attack list.</li>
+        </ol>
+      )}
+      {!incident.resolvedAt && <p className="muted">{practice ? 'It closes when you remove the practice data.' : 'Straja closes this incident when the address stays quiet for a day.'}</p>}
     </section>
   );
 }

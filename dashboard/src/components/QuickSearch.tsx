@@ -25,6 +25,7 @@ export function QuickSearch({ onClose }: { onClose: () => void }) {
     { to: '/', title: 'Home', detail: 'Page' },
     { to: '/assets', title: 'Devices', detail: 'Page' },
     { to: '/incidents', title: 'Incidents', detail: 'Page' },
+    { to: '/attacks', title: 'Attacks', detail: 'Page' },
     { to: '/lookup', title: 'IP lookup', detail: 'Page' },
   ];
   const words = query.toLowerCase().split(/\s+/);

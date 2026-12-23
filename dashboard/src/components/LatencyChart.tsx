@@ -1,25 +1,16 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { LatencySeries } from '../api/types';
 import { segments, ticks, timeLabel } from '../lib/chart';
 import { dateTime, duration, milliseconds, plural } from '../lib/format';
+import { useWidth } from '../lib/useWidth';
 
 const HEIGHT = 240;
 const PAD = { top: 14, right: 12, bottom: 28, left: 56 };
 
 /** Mean latency per bucket as one line, with buckets that contain failures marked along the baseline. */
 export function LatencyChart({ series }: { series: LatencySeries }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(640);
+  const { box, width } = useWidth();
   const [hover, setHover] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (!box.current) return;
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry) setWidth(Math.max(240, entry.contentRect.width));
-    });
-    observer.observe(box.current);
-    return () => observer.disconnect();
-  }, []);
 
   const { points } = series;
   if (points.length === 0) {

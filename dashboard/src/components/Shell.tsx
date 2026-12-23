@@ -1,4 +1,4 @@
-import { Fingerprint, House, LogOut, Monitor, Moon, Search, Server, Siren, Sun } from 'lucide-react';
+import { Fingerprint, House, LogOut, Monitor, Moon, Search, Server, Siren, Sun, Swords } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useAuth } from 'react-oidc-context';
 import { NavLink } from 'react-router';
@@ -48,6 +48,7 @@ export function Shell({ children }: { children: ReactNode }) {
               <span className="count" aria-label={`${activeIncidents} active`}>{activeIncidents}</span>
             )}
           </NavLink>
+          <NavLink to="/attacks"><Swords aria-hidden="true" /> Attacks</NavLink>
           <NavLink to="/lookup"><Fingerprint aria-hidden="true" /> IP lookup</NavLink>
         </nav>
         <div className="account">

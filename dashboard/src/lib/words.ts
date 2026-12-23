@@ -35,7 +35,14 @@ export function incidentTitle(incident: Pick<Incident, 'type' | 'assetName' | 't
   return `${name} opened a new port`;
 }
 
-export const actorName = (actor: string) => (/^(client:)?[a-z]+-service$/.test(actor) ? 'Straja' : actor);
+/** The same limits as the services use. */
+export function riskWords(score: number | null): { level: 'high' | 'medium' | 'low' | 'unknown'; text: string } {
+  if (score === null) return { level: 'unknown', text: 'Not checked yet' };
+  if (score >= 75) return { level: 'high', text: 'Dangerous' };
+  return score >= 25 ? { level: 'medium', text: 'Suspicious' } : { level: 'low', text: 'Low risk' };
+}
+
+export const actorName = (actor: string) => (actor === 'straja' || /^(client:)?[a-z]+-service$/.test(actor) ? 'Straja' : actor);
 
 export function greeting(hour: number): string {
   if (hour < 5) return 'Good night';

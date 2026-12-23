@@ -3,6 +3,7 @@ import { Shell } from './components/Shell';
 import { Empty } from './components/ui';
 import { AssetPage } from './pages/AssetPage';
 import { AssetsPage } from './pages/AssetsPage';
+import { AttacksPage } from './pages/AttacksPage';
 import { IncidentPage } from './pages/IncidentPage';
 import { IncidentsPage } from './pages/IncidentsPage';
 import { LookupPage } from './pages/LookupPage';
@@ -17,6 +18,7 @@ export function App() {
         <Route path="/assets/:id" element={<AssetPage />} />
         <Route path="/incidents" element={<IncidentsPage />} />
         <Route path="/incidents/:id" element={<IncidentPage />} />
+        <Route path="/attacks" element={<AttacksPage />} />
         <Route path="/lookup" element={<LookupPage />} />
         <Route
           path="*"
