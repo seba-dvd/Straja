@@ -37,10 +37,29 @@ jobs:
             **/target/failsafe-reports/
           retention-days: 7
 
+  dashboard:
+    name: Dashboard
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
   images:
     name: Docker images
     runs-on: ubuntu-latest
-    needs: build
+    needs: [build, dashboard]
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -49,4 +68,5 @@ jobs:
           for module in gateway monitor-service incident-service intel-service; do
             docker build --build-arg MODULE=$module -t straja/$module:ci .
           done
+          docker build -t straja/dashboard:ci dashboard
       # TODO(phase5): Trivy scan, SBOM, OWASP Dependency-Check, ZAP baseline, push images.
