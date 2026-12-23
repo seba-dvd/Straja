@@ -580,7 +580,7 @@
       "name": "Intel",
       "item": [
         {
-          "name": "Status (Phase 2 placeholder)",
+          "name": "Which providers have a key",
           "request": {
             "method": "GET",
             "header": [],
@@ -593,6 +593,43 @@
                 "api",
                 "intel",
                 "status"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Look up an IP address (ANALYST)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/intel/ip/8.8.8.8",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "intel",
+                "ip",
+                "8.8.8.8"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Past lookups",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/intel/lookups",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "intel",
+                "lookups"
               ]
             }
           }

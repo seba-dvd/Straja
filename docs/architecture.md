@@ -1,4 +1,4 @@
-# Straja architecture (Phase 1)
+# Straja architecture
 
 ```
  Browser -> dashboard :5173 (nginx: static files, proxies /api only)
@@ -12,15 +12,15 @@
  +---------------------+                                             ^  client credentials
     |        |        |                                              |
     v        v        v                                              |
- monitor   incident  intel (skeleton)                                |
- :8081     :8083     :8082                                           |
-    |         ^                                                      |
+ monitor   incident  intel --> AbuseIPDB,                             |
+ :8081     :8083     :8082     VirusTotal,                             |
+    |         ^                GeoLite                               |
     +---------+--- POST /internal/incidents/signals -----------------+
     |         |   (monitor-service token, permission incident.signals)
     v         +--> Telegram (alerts, Resilience4j)
  demo targets (allowlisted only)
 
- MySQL 8.4: monitor_db, incident_db, intel_db (one user per schema)   Redis: rate limiting
+ MySQL 8.4: monitor_db, incident_db, intel_db (one user per schema)   Redis: rate limiting, intel cache
 ```
 
 ## The Phase 1 loop
@@ -36,7 +36,8 @@
 - `/internal/**` is never routed by the gateway and needs a machine permission inside the service (ADR 0004).
 - monitor-service probes only hosts on `MONITOR_ALLOWED_TARGETS`, checked when an asset is saved and before every
   probe; HTTP checks never follow redirects.
-- Secrets live only in `.env` (gitignored). The Telegram token never reaches logs, errors or the database.
+- intel-service sends only public IP addresses to its providers, never private ones (ADR 0008).
+- Secrets live only in `.env` (gitignored). The Telegram token and the provider keys never reach logs, errors or the database.
 - The dashboard keeps tokens in memory only and is served with a strict Content-Security-Policy; roles in the UI only
   hide buttons (ADR 0007).
 - Containers: non-root, read-only root filesystem, all capabilities dropped, `no-new-privileges`.
