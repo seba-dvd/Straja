@@ -82,9 +82,9 @@ Browser (React dashboard) / Postman
 
 ## 4. Repository layout
 
-Maven multi-module monorepo (parent `pom.xml`). Today: `gateway/`, `monitor-service/`, `intel-service/`, `incident-service/`, `common/` (shared DTOs and security config, only if genuinely shared), `infra/` (Compose files, demo targets, Keycloak realm, MySQL init), `docs/` (`architecture.md`, ADRs in `docs/adr/`, `roadmap.md`), `postman/`, `scripts/` (DoD checks), `.github/workflows/`.
+Maven multi-module monorepo (parent `pom.xml`). Today: `gateway/`, `dashboard/` (React), `monitor-service/`, `intel-service/`, `incident-service/`, `common/` (shared DTOs and security config, only if genuinely shared), `infra/` (Compose files, demo targets, Keycloak realm, MySQL init), `docs/` (`architecture.md`, ADRs in `docs/adr/`, `roadmap.md`), `postman/`, `scripts/` (DoD checks), `.github/workflows/`.
 
-Created in their phase, not before: `agents/probe/` and `agents/honeypot-shipper/` (Python), `rules/` (detection YAML), `dashboard/` (React), `infra/grafana/`, `docs/threat-model.md`. The full target tree is in `docs/roadmap.md`.
+Created in their phase, not before: `agents/probe/` and `agents/honeypot-shipper/` (Python), `rules/` (detection YAML), `infra/grafana/`, `docs/threat-model.md`. The full target tree is in `docs/roadmap.md`.
 
 ---
 
@@ -159,8 +159,9 @@ Each phase ends in a working, demoable state. **Never start the next phase befor
 
 - **Current phase:** Phase 1 — **done**, except the real Telegram message (DoD step 2 needs a bot token in `.env`). Phase 2 not started.
 - **Versions (verified 2026-10-14):** Spring Boot 4.1.1, Spring Cloud 2025.1.3, Keycloak 26.8.1, springdoc 3.1.1, Testcontainers 2.0.5, WireMock 3.13.2, Maven 3.9.16 via wrapper.
-- **Done:** common (JWT validation, role/permission mapping, ProblemDetail), monitor-service (CRUD, allowlist, TCP/HTTP/TLS checks on virtual threads, status, uptime, DOWN/RECOVERED signaling via client credentials), incident-service (dedup as a DB guarantee, lifecycle, audit log, Telegram alerts with Resilience4j), intel-service skeleton, gateway (routes, JWT, roles, Redis rate limit, `/internal/**` blocked, aggregated Swagger with PKCE login), Dockerfile + full Compose + demo targets, CI workflow, Postman collection, ADRs 0001-0006, README.
+- **Done:** common (JWT validation, role/permission mapping, ProblemDetail), monitor-service (CRUD, allowlist, TCP/HTTP/TLS checks on virtual threads, status, uptime, DOWN/RECOVERED signaling via client credentials), incident-service (dedup as a DB guarantee, lifecycle, audit log, Telegram alerts with Resilience4j), intel-service skeleton, gateway (routes, JWT, roles, Redis rate limit, `/internal/**` blocked, aggregated Swagger with PKCE login), Dockerfile + full Compose + demo targets, dashboard (ADR 0007: React, in-memory tokens, status grid, latency charts, incident triage), `GET /api/assets/status`, `GET /api/checks/{id}/latency`, CI workflow, Postman collection, ADRs 0001-0007, README.
 - **Verified 2026-11-13:** `./mvnw verify` green (95 tests: 58 unit, 37 integration). Full stack healthy in Compose. `python scripts/dod-phase1.py` passed: incident opened 43 s after `docker stop demo-nginx`, auto-resolved 12 s after start, audit log OPENED → AUTO_RESOLVED, security checks 401/404/403/422. Alerts were `SKIPPED` (no Telegram token yet).
+- **Verified 2026-12-23** (branch `feat/dashboard`): `./mvnw verify` green (97 tests: 58 unit, 39 integration), 24 dashboard tests, full Compose stack healthy with the dashboard, `scripts/dod-phase1.py` passed (incident after 38 s, auto-resolved after 17 s). Dashboard screens were checked in a browser with a mocked API.
 - **Known gaps:** Telegram not proven with a real bot; CI workflow not run on GitHub yet (no remote); Keycloak in `start-dev`; no TLS/mTLS (Phase 5); deleting an asset while DOWN leaves its incident open (TODO phase 4); TLS_EXPIRING signals exist in incident-service but monitor does not send them yet.
 - **Next:** add `TELEGRAM_BOT_TOKEN`/`TELEGRAM_CHAT_ID` and rerun the DoD script; push to GitHub so CI runs; then Phase 2 (intel providers, honeypot shipper; deploy the honeypot early).
 - **Notes:** run tests with `TESTCONTAINERS_RYUK_DISABLED=true ./mvnw verify` on this machine (Ryuk once killed containers mid-run). Machine permission = `straja-api` client role `incident.signals` → `PERM_incident.signals` (ADR 0004).

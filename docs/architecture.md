@@ -1,7 +1,10 @@
 # Straja architecture (Phase 1)
 
 ```
- Browser / Postman / Swagger UI
+ Browser -> dashboard :5173 (nginx: static files, proxies /api only)
+            |
+            |   Postman / Swagger UI
+            |  /
             |  OIDC login (authorization code + PKCE)          +-----------+
             v                                                  | Keycloak  |  realm "straja"
  +---------------------+  JWT validation, roles,               | :8180     |  roles ADMIN/ANALYST/VIEWER
@@ -28,10 +31,12 @@
 4. When all checks pass again, RECOVERED auto-resolves the incident (audited and alerted).
 
 ## Security
-- Only the gateway (8080) and Keycloak (8180) publish ports, on 127.0.0.1. Every service validates JWTs itself
+- Only the dashboard (5173), the gateway (8080) and Keycloak (8180) publish ports, on 127.0.0.1. Every service validates JWTs itself
   (issuer, audience, expiry, signature; ADR 0002) and checks roles per endpoint.
 - `/internal/**` is never routed by the gateway and needs a machine permission inside the service (ADR 0004).
 - monitor-service probes only hosts on `MONITOR_ALLOWED_TARGETS`, checked when an asset is saved and before every
   probe; HTTP checks never follow redirects.
 - Secrets live only in `.env` (gitignored). The Telegram token never reaches logs, errors or the database.
+- The dashboard keeps tokens in memory only and is served with a strict Content-Security-Policy; roles in the UI only
+  hide buttons (ADR 0007).
 - Containers: non-root, read-only root filesystem, all capabilities dropped, `no-new-privileges`.
