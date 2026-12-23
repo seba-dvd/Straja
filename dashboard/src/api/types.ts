@@ -1,4 +1,4 @@
-/** Mirrors the DTO records of monitor-service and incident-service. Instants are ISO-8601 strings in UTC. */
+/** Mirrors the DTO records of the services. Instants are ISO-8601 strings in UTC. */
 
 export const ASSET_TYPES = ['SERVER', 'WEBSITE', 'ROUTER', 'IOT', 'VM'] as const;
 export const CRITICALITIES = ['LOW', 'MEDIUM', 'HIGH'] as const;
@@ -129,6 +129,40 @@ export interface Incident {
   lastSeenAt: string;
   ackedAt: string | null;
   resolvedAt: string | null;
+}
+
+export type IntelSource = 'ABUSEIPDB' | 'VIRUSTOTAL' | 'GEOLITE';
+export type RiskLevel = 'UNKNOWN' | 'LOW' | 'MEDIUM' | 'HIGH';
+
+export interface IntelStatus {
+  lookupsAvailable: boolean;
+  configured: IntelSource[];
+  missing: IntelSource[];
+}
+
+export interface SourceResult {
+  source: IntelSource;
+  status: 'OK' | 'NO_DATA' | 'FAILED' | 'NOT_CONFIGURED';
+  score: number | null;
+  weight: number;
+  contribution: number | null;
+  detail: string;
+}
+
+export interface RecentLookup {
+  ip: string;
+  riskScore: number | null;
+  riskLevel: RiskLevel;
+  countryCode: string | null;
+  asn: string | null;
+  networkOwner: string | null;
+  checkedAt: string;
+}
+
+export interface IpReputation extends RecentLookup {
+  sources: SourceResult[];
+  expiresAt: string;
+  cached: boolean;
 }
 
 export interface IncidentEvent {

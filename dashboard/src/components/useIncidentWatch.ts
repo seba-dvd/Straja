@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useActiveIncidents } from '../api/hooks';
 import type { Incident } from '../api/types';
+import { incidentTitle } from '../lib/words';
 import { useToast } from './toast-context';
 
 /** Announces incidents that open or close while the dashboard is open, and counts them in the tab title. */
@@ -19,12 +20,12 @@ export function useIncidentWatch(): number {
     if (!previous) return;
     for (const incident of current.values()) {
       if (!previous.has(incident.id)) {
-        toast({ tone: 'down', title: 'Incident opened', text: incident.title, to: `/incidents/${incident.id}` });
+        toast({ tone: 'down', title: 'New incident', text: incidentTitle(incident), to: `/incidents/${incident.id}` });
       }
     }
     for (const incident of previous.values()) {
       if (!current.has(incident.id)) {
-        toast({ tone: 'up', title: 'Incident resolved', text: incident.title, to: `/incidents/${incident.id}` });
+        toast({ tone: 'up', title: 'Solved', text: incidentTitle({ ...incident, resolvedAt: '' }), to: `/incidents/${incident.id}` });
       }
     }
   }, [data, toast]);

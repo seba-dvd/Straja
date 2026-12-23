@@ -1,16 +1,14 @@
-import type { CheckRequest } from '../api/types';
-
 const LABELS: Record<string, string> = {
-  UP: 'Up', DOWN: 'Down', DEGRADED: 'Degraded', UNKNOWN: 'No data',
-  SERVER: 'Server', WEBSITE: 'Website', ROUTER: 'Router', IOT: 'IoT device', VM: 'Virtual machine',
+  UP: 'Online', DOWN: 'Offline', DEGRADED: 'Warning', UNKNOWN: 'No data',
+  SERVER: 'Computer or server', WEBSITE: 'Website', ROUTER: 'Router', IOT: 'Smart device', VM: 'Cloud machine',
   HOME: 'Home', CLOUD: 'Cloud',
   LOW: 'Low', MEDIUM: 'Medium', HIGH: 'High', CRITICAL: 'Critical', INFO: 'Info',
-  OPEN: 'Open', ACKNOWLEDGED: 'Acknowledged', RESOLVED: 'Resolved', AUTO_RESOLVED: 'Recovered on its own',
-  OPENED: 'Opened', DEDUPLICATED: 'Seen again', COMMENTED: 'Commented',
-  HTTP: 'HTTP', TCP: 'TCP port', TLS_EXPIRY: 'TLS certificate',
-  ASSET_DOWN: 'Asset down', TLS_EXPIRING: 'Certificate expiring', NEW_OPEN_PORT: 'New open port',
+  OPEN: 'Open', ACKNOWLEDGED: 'Being handled', RESOLVED: 'Solved', AUTO_RESOLVED: 'Back online, solved on its own',
+  OPENED: 'Problem found', DEDUPLICATED: 'Still happening', COMMENTED: 'Commented',
+  HTTP: 'Web page', TCP: 'Port', TLS_EXPIRY: 'Certificate',
+  ASSET_DOWN: 'Device offline', TLS_EXPIRING: 'Certificate expiring', NEW_OPEN_PORT: 'New open port',
   TELEGRAM: 'Telegram', EMAIL: 'Email', SENT: 'Sent', FAILED: 'Failed', SKIPPED: 'Not sent',
-  MONITOR: 'Monitoring', PROBE: 'Probe', HONEYPOT: 'Honeypot',
+  MONITOR: 'Straja', PROBE: 'Probe', HONEYPOT: 'Honeypot',
   VIEWER: 'Viewer', ANALYST: 'Analyst', ADMIN: 'Admin',
 };
 
@@ -44,8 +42,3 @@ export function percent(value: number | null): string {
 }
 
 export const milliseconds = (value: number) => (value < 10 ? `${Number(value.toFixed(1))} ms` : `${Math.round(value)} ms`);
-
-export function checkName(check: Pick<CheckRequest, 'type' | 'port' | 'path'>): string {
-  if (check.type === 'HTTP') return `HTTP :${check.port}${check.path ?? ''}`;
-  return check.type === 'TCP' ? `TCP :${check.port}` : `TLS certificate :${check.port}`;
-}

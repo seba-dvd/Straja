@@ -15,7 +15,7 @@ export class ApiError extends Error {
 }
 
 const FALLBACK: Record<number, string> = {
-  401: 'Your session ended. Reload the page to sign in again.',
+  401: 'Your session ended. Sign in again.',
   403: 'Your role does not allow this.',
   404: 'This item no longer exists.',
   429: 'Too many requests. Wait a few seconds and try again.',
@@ -39,6 +39,12 @@ export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: st
   }
   if (response.ok) {
     return (response.status === 204 ? undefined : await response.json()) as T;
+  }
+  if (response.status === 401 && user) {
+    // The token is no longer accepted: show the sign-in screen instead of old data that looks current.
+    // The resume flag goes first, so a server that refuses every token cannot cause a login loop.
+    sessionStorage.removeItem('straja.resume');
+    await userManager.removeUser();
   }
   const problem = (await response.json().catch(() => ({}))) as { detail?: string; errors?: Record<string, string> };
   throw new ApiError(

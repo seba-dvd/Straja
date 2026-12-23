@@ -3,9 +3,11 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useAssetStatuses } from '../api/hooks';
 import type { OverallStatus } from '../api/types';
 import { useSession } from '../auth/session';
-import { AssetForm } from '../components/AssetForm';
+import { AddDevice } from '../components/AssetForm';
+import { AssetIcon } from '../components/AssetIcon';
 import { Ago, Empty, LoadError, Segmented, Skeleton, StatusBadge } from '../components/ui';
-import { checkName, label, plural } from '../lib/format';
+import { label, plural } from '../lib/format';
+import { checkName } from '../lib/words';
 import { useNow } from '../lib/useNow';
 
 const FILTERS = ['ALL', 'DOWN', 'DEGRADED', 'UP', 'UNKNOWN'] as const;
@@ -30,18 +32,18 @@ export function AssetsPage() {
     .filter((asset) => status === 'ALL' || asset.overall === status)
     .filter((asset) => `${asset.name} ${asset.host} ${label(asset.type)}`.toLowerCase().includes(search.trim().toLowerCase()))
     .sort((a, b) => a.name.localeCompare(b.name));
-  const add = canEdit && <button className="btn btn-primary" onClick={() => set('new', '1')}><Plus aria-hidden="true" /> Add asset</button>;
+  const add = canEdit && <button className="btn btn-primary" onClick={() => set('new', '1')}><Plus aria-hidden="true" /> Add device</button>;
 
   return (
     <>
-      <header className="page-head"><h1>Assets</h1>{add}</header>
+      <header className="page-head"><h1>Devices</h1>{add}</header>
       {isPending ? <Skeleton rows={5} />
         : !data ? <LoadError error={error} retry={() => void refetch()} />
-        : data.length === 0 ? <Empty title="No assets yet" action={add}>Add a server, website or device that you own to start watching it.</Empty>
+        : data.length === 0 ? <Empty title="No devices yet" action={add}>Add your router, computer or website, and Straja tells you when it goes offline.</Empty>
         : (
           <>
             <div className="filters">
-              <input type="search" aria-label="Search assets" placeholder="Name, host or type" value={search} onChange={(event) => set('q', event.target.value)} />
+              <input type="search" aria-label="Search devices" placeholder="Name, address or type" value={search} onChange={(event) => set('q', event.target.value)} />
               <Segmented legend="Filter by status" value={status} onChange={(value) => set('status', value === 'ALL' ? '' : value)}
                 options={FILTERS.map((value) => ({
                   value,
@@ -49,7 +51,7 @@ export function AssetsPage() {
                 }))} />
             </div>
             {shown.length === 0 ? (
-              <Empty title="No matching assets" action={<button className="btn" onClick={() => setParams({}, { replace: true })}>Clear filters</button>}>
+              <Empty title="No matching devices" action={<button className="btn" onClick={() => setParams({}, { replace: true })}>Clear filters</button>}>
                 Try another name or status.
               </Empty>
             ) : (
@@ -59,14 +61,14 @@ export function AssetsPage() {
                   return (
                     <li key={asset.assetId}>
                       <Link to={`/assets/${asset.assetId}`} className={`card tile-${asset.overall.toLowerCase()}`}>
-                        <span className="card-top"><strong>{asset.name}</strong><StatusBadge status={asset.overall} /></span>
+                        <span className="card-top"><AssetIcon type={asset.type} /><strong>{asset.name}</strong><StatusBadge status={asset.overall} /></span>
                         <code>{asset.host}</code>
                         <span className="card-checks">
                           {asset.checks.length === 0 ? 'No checks yet' : asset.checks.map(checkName).slice(0, 2).join(', ')}
                           {asset.checks.length > 2 && ` and ${asset.checks.length - 2} more`}
                         </span>
                         <small>
-                          {label(asset.type)}, {label(asset.criticality).toLowerCase()} criticality.{' '}
+                          {label(asset.type)}.{' '}
                           {!asset.enabled ? 'Paused' : last ? <>Checked <Ago at={last} now={now} /></> : 'Not checked yet'}
                         </small>
                       </Link>
@@ -75,11 +77,11 @@ export function AssetsPage() {
                 })}
               </ul>
             )}
-            <p className="sr-only" role="status">{plural(shown.length, 'asset')} shown</p>
+            <p className="sr-only" role="status">{plural(shown.length, 'device')} shown</p>
           </>
         )}
       {canEdit && params.has('new') && (
-        <AssetForm onClose={() => set('new', '')} onSaved={(asset) => void navigate(`/assets/${asset.id}?check=new`, { replace: true })} />
+        <AddDevice onClose={() => set('new', '')} onAdded={(asset, watched) => void navigate(`/assets/${asset.id}${watched ? '' : '?check=new'}`, { replace: true })} />
       )}
     </>
   );

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { IncidentEvent, LatencySeries } from '../api/types';
 import { atLeast, roleFromToken } from '../auth/roles';
 import { segments, ticks } from './chart';
-import { ago, checkName, duration, percent } from './format';
+import { ago, duration, percent } from './format';
+import { checkName, incidentTitle, looksLikeIp } from './words';
 import { groupRepeats } from './timeline';
 
 const token = (claims: object) => `h.${btoa(JSON.stringify(claims)).replace(/=+$/, '')}.s`;
@@ -33,8 +34,8 @@ describe('format', () => {
     expect(ago('2026-01-01T00:00:03Z', Date.parse('2026-01-01T00:00:00Z'))).toBe('just now');
   });
   it('names checks', () => {
-    expect(checkName({ type: 'HTTP', port: 80, path: '/health' })).toBe('HTTP :80/health');
-    expect(checkName({ type: 'TCP', port: 22, path: null })).toBe('TCP :22');
+    expect(checkName({ type: 'HTTP', port: 80, path: '/health' })).toBe('Web page /health (port 80)');
+    expect(checkName({ type: 'TCP', port: 22, path: null })).toBe('SSH remote login (port 22)');
   });
 });
 
@@ -59,4 +60,17 @@ it('folds repeated sightings but keeps people’s actions', () => {
   const event = (id: number, action: IncidentEvent['action']) => ({ id, action }) as IncidentEvent;
   const groups = groupRepeats([event(5, 'DEDUPLICATED'), event(4, 'DEDUPLICATED'), event(3, 'ACKNOWLEDGED'), event(2, 'DEDUPLICATED'), event(1, 'OPENED')]);
   expect(groups.map((group) => [group.event.id, group.repeats])).toEqual([[5, 2], [3, 1], [2, 1], [1, 1]]);
+});
+
+describe('words', () => {
+  it('names incidents after the device', () => {
+    const incident = { type: 'ASSET_DOWN', assetName: 'Router', title: 'Asset Router is DOWN', resolvedAt: null } as const;
+    expect(incidentTitle(incident)).toBe('Router is offline');
+    expect(incidentTitle({ ...incident, resolvedAt: '2026-01-01T00:00:00Z' })).toBe('Router was offline');
+    expect(incidentTitle({ ...incident, assetName: null })).toBe('Asset Router is DOWN');
+  });
+  it('recognises a typed IP address', () => {
+    expect(['8.8.8.8', '2001:4860:4860::8888'].every(looksLikeIp)).toBe(true);
+    expect(['8.8.8', '8.8.8.8.', '8.8.8.256', 'router', '10:30', ''].some(looksLikeIp)).toBe(false);
+  });
 });

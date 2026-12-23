@@ -5,13 +5,14 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useAsset, useAssetStatuses, useChecks, useIncidents, useLatency, useLatestResults, useUptime } from '../api/hooks';
 import { TIME_WINDOWS, type Check, type TimeWindow } from '../api/types';
 import { useSession } from '../auth/session';
-import { AssetForm } from '../components/AssetForm';
+import { EditDevice } from '../components/AssetForm';
 import { CheckForm } from '../components/CheckForm';
 import { ConfirmRemove } from '../components/ConfirmRemove';
 import { IncidentList } from '../components/IncidentList';
 import { LatencyChart } from '../components/LatencyChart';
 import { Ago, Empty, LoadError, Segmented, Skeleton, StatusBadge } from '../components/ui';
-import { checkName, duration, label, milliseconds, percent, plural } from '../lib/format';
+import { duration, label, milliseconds, percent, plural } from '../lib/format';
+import { checkName } from '../lib/words';
 import { useNow } from '../lib/useNow';
 
 export function AssetPage() {
@@ -40,7 +41,7 @@ function AssetDetail({ id }: { id: number }) {
     return (
       <>
         <LoadError error={asset.error} retry={() => void asset.refetch()} />
-        <Link className="back" to="/assets"><ChevronLeft aria-hidden="true" /> Assets</Link>
+        <Link className="back" to="/assets"><ChevronLeft aria-hidden="true" /> Devices</Link>
       </>
     );
   }
@@ -54,14 +55,14 @@ function AssetDetail({ id }: { id: number }) {
 
   return (
     <>
-      <Link className="back" to="/assets"><ChevronLeft aria-hidden="true" /> Assets</Link>
+      <Link className="back" to="/assets"><ChevronLeft aria-hidden="true" /> Devices</Link>
       <header className="page-head">
         <div>
           <h1>{name}</h1>
           <p className="facts">
             {status && <StatusBadge status={status.overall} />}
             <code>{host}</code>
-            <span>{label(type)}, {label(location).toLowerCase()}, {label(criticality).toLowerCase()} criticality</span>
+            <span>{label(type)}, {label(location).toLowerCase()}, {label(criticality).toLowerCase()} importance</span>
             {!enabled && <span className="tag">Paused</span>}
           </p>
         </div>
@@ -71,15 +72,15 @@ function AssetDetail({ id }: { id: number }) {
         </div>
       </header>
 
-      <section aria-label="Uptime" className="uptimes">
+      <section aria-label="Time online" className="uptimes">
         {TIME_WINDOWS.map((window) => <UptimeFigure key={window} id={id} window={window} />)}
       </section>
 
       <section>
-        <header className="section-head"><h2>Checks</h2>{addCheck}</header>
+        <header className="section-head"><h2>What Straja checks</h2>{addCheck}</header>
         {checks.isPending ? <Skeleton />
           : !checks.data ? <LoadError error={checks.error} retry={() => void checks.refetch()} />
-          : checks.data.length === 0 ? <Empty title="No checks yet" action={addCheck}>Straja does not know what to look at on this asset. Add a web page, port or certificate check.</Empty>
+          : checks.data.length === 0 ? <Empty title="No checks yet" action={addCheck}>Straja does not know how to tell whether this device is online. Add a check to start watching it.</Empty>
           : (
             <>
               <ul className="rows">
@@ -89,7 +90,7 @@ function AssetDetail({ id }: { id: number }) {
                     <span className="row-main">
                       <button className="link" aria-pressed={check === current} onClick={() => setSelected(check.id)}>{checkName(check)}</button>
                       <small>
-                        {check.enabled ? `Every ${duration(check.intervalSeconds * 1000)}, down after ${plural(check.failureThreshold, 'failure')}. ` : 'Turned off. '}
+                        {check.enabled ? `Every ${duration(check.intervalSeconds * 1000)}. Alerts after ${plural(check.failureThreshold, 'failure')} in a row. ` : 'Turned off. '}
                         {check.lastCheckedAt && <>Checked <Ago at={check.lastCheckedAt} now={now} />.</>}
                       </small>
                     </span>
@@ -107,12 +108,12 @@ function AssetDetail({ id }: { id: number }) {
         <h2>Incidents</h2>
         {incidents.isPending ? <Skeleton rows={2} />
           : !incidents.data ? <LoadError error={incidents.error} retry={() => void incidents.refetch()} />
-          : incidents.data.content.length === 0 ? <p className="muted">This asset has never had an incident.</p>
+          : incidents.data.content.length === 0 ? <p className="muted">No problems so far.</p>
           : <IncidentList incidents={incidents.data.content} now={now} />}
       </section>
 
       {adding && <CheckForm assetId={id} onClose={() => setAdding(false)} onSaved={() => setAdding(false)} />}
-      {open === 'edit' && <AssetForm asset={asset.data} onClose={close} onSaved={close} />}
+      {open === 'edit' && <EditDevice asset={asset.data} onClose={close} />}
       {open === 'remove' && (
         <ConfirmRemove
           title={`Delete ${name}?`}
@@ -150,7 +151,7 @@ function UptimeFigure({ id, window }: { id: number; window: TimeWindow }) {
     <div className="figure">
       <span>{WINDOW_LABEL[window]}</span>
       <strong>{data ? percent(data.uptimePercent) : isError ? 'Unavailable' : '…'}</strong>
-      <small>{data && data.totalResults > 0 && `${data.downResults} of ${data.totalResults.toLocaleString('en-GB')} failed`}</small>
+      <small>{data && data.totalResults > 0 && (data.downResults === 0 ? 'online the whole time' : `online, ${plural(data.downResults, 'failed check')}`)}</small>
     </div>
   );
 }
@@ -162,18 +163,18 @@ function CheckHistory({ check, now }: { check: Check; now: number }) {
   return (
     <div className="history">
       <header className="section-head">
-        <h3>Latency of {checkName(check)}</h3>
+        <h3>Response time: {checkName(check)}</h3>
         <Segmented legend="Period" value={window} onChange={setWindow} options={TIME_WINDOWS.map((value) => ({ value, label: value }))} />
       </header>
       {latency.isPending ? <Skeleton rows={4} />
         : !latency.data ? <LoadError error={latency.error} retry={() => void latency.refetch()} />
         : <LatencyChart series={latency.data} />}
       {results.data && results.data.content.length > 0 && (
-        <>
-          <h3>Latest results</h3>
+        <details>
+          <summary>Latest results</summary>
           <div className="scroll">
             <table>
-              <thead><tr><th>Result</th><th>When</th><th className="num">Latency</th><th>Message</th></tr></thead>
+              <thead><tr><th>Result</th><th>When</th><th className="num">Response time</th><th>Message</th></tr></thead>
               <tbody>
                 {results.data.content.map((result) => (
                   <tr key={result.id}>
@@ -186,7 +187,7 @@ function CheckHistory({ check, now }: { check: Check; now: number }) {
               </tbody>
             </table>
           </div>
-        </>
+        </details>
       )}
     </div>
   );

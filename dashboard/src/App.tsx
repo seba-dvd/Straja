@@ -5,6 +5,7 @@ import { AssetPage } from './pages/AssetPage';
 import { AssetsPage } from './pages/AssetsPage';
 import { IncidentPage } from './pages/IncidentPage';
 import { IncidentsPage } from './pages/IncidentsPage';
+import { LookupPage } from './pages/LookupPage';
 import { OverviewPage } from './pages/OverviewPage';
 
 export function App() {
@@ -16,10 +17,11 @@ export function App() {
         <Route path="/assets/:id" element={<AssetPage />} />
         <Route path="/incidents" element={<IncidentsPage />} />
         <Route path="/incidents/:id" element={<IncidentPage />} />
+        <Route path="/lookup" element={<LookupPage />} />
         <Route
           path="*"
           element={
-            <Empty title="Page not found" action={<Link className="btn" to="/">Go to the overview</Link>}>
+            <Empty title="Page not found" action={<Link className="btn" to="/">Go home</Link>}>
               The address may be mistyped, or the page was moved.
             </Empty>
           }

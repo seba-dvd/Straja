@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { useActiveIncidents, useAssetStatuses } from '../api/hooks';
 import { useSession } from '../auth/session';
 import { label } from '../lib/format';
+import { incidentTitle, looksLikeIp } from '../lib/words';
 import { Dialog } from './ui';
 
 const MAX_RESULTS = 9;
@@ -15,13 +16,16 @@ export function QuickSearch({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
 
+  const typed = query.trim();
   const entries = [
-    ...incidents.map((i) => ({ to: `/incidents/${i.id}`, title: i.title, detail: `Incident, ${label(i.severity)}` })),
+    ...(canEdit && looksLikeIp(typed) ? [{ to: `/lookup?ip=${encodeURIComponent(typed)}`, title: `Look up ${typed}`, detail: 'Is it dangerous?' }] : []),
+    ...incidents.map((i) => ({ to: `/incidents/${i.id}`, title: incidentTitle(i), detail: `Incident, ${label(i.severity)}` })),
     ...assets.map((a) => ({ to: `/assets/${a.assetId}`, title: a.name, detail: `${a.host}, ${label(a.overall)}` })),
-    ...(canEdit ? [{ to: '/assets?new=1', title: 'Add an asset', detail: 'Action' }] : []),
-    { to: '/', title: 'Overview', detail: 'Page' },
-    { to: '/assets', title: 'Assets', detail: 'Page' },
+    ...(canEdit ? [{ to: '/assets?new=1', title: 'Add a device', detail: 'Action' }] : []),
+    { to: '/', title: 'Home', detail: 'Page' },
+    { to: '/assets', title: 'Devices', detail: 'Page' },
     { to: '/incidents', title: 'Incidents', detail: 'Page' },
+    { to: '/lookup', title: 'IP lookup', detail: 'Page' },
   ];
   const words = query.toLowerCase().split(/\s+/);
   const matches = entries
@@ -52,8 +56,8 @@ export function QuickSearch({ onClose }: { onClose: () => void }) {
         aria-expanded="true"
         aria-controls="quick-results"
         aria-activedescendant={matches.length > 0 ? `quick-${selected}` : undefined}
-        aria-label="Search assets, incidents and pages"
-        placeholder="Asset, host or incident"
+        aria-label="Search devices, incidents and pages"
+        placeholder="Device, incident or IP address"
         autoFocus
         value={query}
         onKeyDown={onKeyDown}

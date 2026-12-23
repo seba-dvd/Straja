@@ -1,4 +1,4 @@
-import { LayoutDashboard, LogOut, Monitor, Moon, Search, Server, Siren, Sun } from 'lucide-react';
+import { Fingerprint, House, LogOut, Monitor, Moon, Search, Server, Siren, Sun } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useAuth } from 'react-oidc-context';
 import { NavLink } from 'react-router';
@@ -40,14 +40,15 @@ export function Shell({ children }: { children: ReactNode }) {
           <Search aria-hidden="true" /> <span>Search</span> <kbd>Ctrl K</kbd>
         </button>
         <nav aria-label="Main">
-          <NavLink to="/" end><LayoutDashboard aria-hidden="true" /> Overview</NavLink>
-          <NavLink to="/assets"><Server aria-hidden="true" /> Assets</NavLink>
+          <NavLink to="/" end><House aria-hidden="true" /> Home</NavLink>
+          <NavLink to="/assets"><Server aria-hidden="true" /> Devices</NavLink>
           <NavLink to="/incidents">
             <Siren aria-hidden="true" /> Incidents
             {activeIncidents > 0 && (
               <span className="count" aria-label={`${activeIncidents} active`}>{activeIncidents}</span>
             )}
           </NavLink>
+          <NavLink to="/lookup"><Fingerprint aria-hidden="true" /> IP lookup</NavLink>
         </nav>
         <div className="account">
           <p>

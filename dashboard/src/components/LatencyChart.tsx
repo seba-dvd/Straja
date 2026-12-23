@@ -67,7 +67,7 @@ export function LatencyChart({ series }: { series: LatencySeries }) {
           height={HEIGHT}
           tabIndex={0}
           role="img"
-          aria-label={`Latency over the last ${series.window}, ${plural(failures, 'failed check')}. Use the arrow keys to read values.`}
+          aria-label={`Response time over the last ${series.window}, ${plural(failures, 'failed check')}. Use the arrow keys to read values.`}
           onPointerMove={onMove}
           onPointerDown={onMove}
           onPointerLeave={() => setHover(null)}

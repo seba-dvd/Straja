@@ -47,12 +47,12 @@ export function AuthGate({ children }: { children: ReactNode }) {
       </div>
       <div className="gate-body">
         <h1>Straja</h1>
-        <p>Know when something on your network goes down, and what happened next.</p>
+        <p>Keeps watch over your network, and tells you when something goes wrong.</p>
         {auth.error && (
           <p className="notice notice-down" role="alert">
             {sessionEnded
               ? 'Your session ended. Sign in again to continue.'
-              : `Sign-in did not work. Check that Keycloak is running, then try again. (${auth.error.message})`}
+              : `Sign-in did not work. Straja may still be starting. Wait a minute, then try again. (${auth.error.message})`}
           </p>
         )}
         <button

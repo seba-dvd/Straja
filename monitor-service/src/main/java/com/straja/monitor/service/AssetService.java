@@ -78,8 +78,8 @@ public class AssetService {
 
     private void requireAllowed(String host) {
         if (!allowlist.isAllowed(host)) {
-            throw new BusinessRuleException("Host '" + host + "' is not on the monitoring allowlist. "
-                    + "Only assets you own may be monitored (straja.monitor.allowed-targets).");
+            throw new BusinessRuleException("Straja is not allowed to check '" + host + "' yet. If you own it, add it to "
+                    + "the allowlist (MONITOR_ALLOWED_TARGETS in the .env file) and start Straja again.");
         }
     }
 }

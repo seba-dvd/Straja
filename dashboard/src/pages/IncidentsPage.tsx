@@ -44,7 +44,7 @@ export function IncidentsPage() {
             title={status === 'OPEN' && !severity ? 'No open incidents' : 'No matching incidents'}
             action={status !== 'ALL' || severity ? <button className="btn" onClick={() => setParams({ status: 'ALL' })}>Show all incidents</button> : undefined}
           >
-            {status === 'OPEN' && !severity ? 'Nothing is waiting for you. New incidents show up here on their own.' : 'Nothing fits these filters.'}
+            {status === 'OPEN' && !severity ? 'Nothing needs you right now. If something goes offline, it shows up here.' : 'Nothing fits these filters.'}
           </Empty>
         ) : (
           <>

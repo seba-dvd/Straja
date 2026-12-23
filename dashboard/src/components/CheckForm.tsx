@@ -6,9 +6,9 @@ import { duration, label } from '../lib/format';
 import { Dialog, Field, Segmented } from './ui';
 
 const EXPLAIN: Record<CheckType, string> = {
-  HTTP: 'Requests a page and expects a successful answer.',
-  TCP: 'Opens a connection to a port, such as 22 for SSH.',
-  TLS_EXPIRY: 'Reads the certificate and warns before it expires.',
+  HTTP: 'Opens a web page and expects it to load.',
+  TCP: 'Knocks on a port. Use 22 for remote login (SSH), 445 for Windows file sharing.',
+  TLS_EXPIRY: 'Warns you before the security certificate of a website expires.',
 };
 
 export function CheckForm(props: { assetId: number; check?: Check; onClose: () => void; onSaved: () => void }) {
@@ -57,20 +57,25 @@ export function CheckForm(props: { assetId: number; check?: Check; onClose: () =
         {type === 'HTTP' && (
           <label className="toggle"><input type="checkbox" name="tls" defaultChecked={check?.tls} /> Use HTTPS</label>
         )}
+        <details>
+          <summary>Timing</summary>
+          <div className="more">
         <div className="field-row">
           <Field label="Every (seconds)" error={fields.intervalSeconds}>
             {(id, note) => <input id={id} type="number" min={10} max={86400} required value={interval} onChange={(e) => setInterval(e.target.valueAsNumber)} aria-describedby={note} />}
           </Field>
-          <Field label="Timeout (ms)" error={fields.timeoutMs}>
-            {(id, note) => <input id={id} name="timeoutMs" type="number" min={100} max={30000} required defaultValue={check?.timeoutMs ?? 2000} aria-describedby={note} />}
+          <Field label="Wait for an answer (ms)" error={fields.timeoutMs}>
+            {(id, note) => <input id={id} name="timeoutMs" type="number" min={100} max={30000} required defaultValue={check?.timeoutMs ?? 3000} aria-describedby={note} />}
           </Field>
-          <Field label="Failures before down" error={fields.failureThreshold}>
+          <Field label="Failures before an incident" error={fields.failureThreshold}>
             {(id, note) => <input id={id} type="number" min={1} max={20} required value={threshold} onChange={(e) => setThreshold(e.target.valueAsNumber)} aria-describedby={note} />}
           </Field>
         </div>
         {interval > 0 && threshold > 0 && (
           <p className="muted">An incident opens after about {duration(interval * threshold * 1000)} of failures.</p>
         )}
+          </div>
+        </details>
         <label className="toggle">
           <input type="checkbox" name="enabled" defaultChecked={check?.enabled ?? true} /> Run this check
         </label>

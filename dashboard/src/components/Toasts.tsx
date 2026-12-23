@@ -24,7 +24,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <div>
               <strong>{toast.title}</strong>
               {toast.text && <p>{toast.text}</p>}
-              {toast.to && <Link to={toast.to} onClick={() => dismiss(toast.id)}>View incident</Link>}
+              {toast.to && <Link to={toast.to} onClick={() => dismiss(toast.id)}>See details</Link>}
             </div>
             <button className="btn btn-icon" aria-label="Dismiss" onClick={() => dismiss(toast.id)}><X /></button>
           </div>

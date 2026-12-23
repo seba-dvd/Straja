@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { api, fetchAll, MAX_PAGE_SIZE } from './client';
 import type {
   Alert, Asset, AssetRequest, AssetStatus, Check, CheckRequest, CheckResult, Incident, IncidentEvent,
-  IncidentStatus, LatencySeries, Page, Severity, TimeWindow, Uptime,
+  IncidentStatus, IntelStatus, IpReputation, LatencySeries, Page, RecentLookup, Severity, TimeWindow, Uptime,
 } from './types';
 
 /** Checks run every 10 seconds at most, so refreshing faster would show nothing new. */
@@ -121,6 +121,15 @@ export const useSaveAsset = (id?: number) =>
   useWrite('assets', (body: AssetRequest) =>
     id === undefined ? api<Asset>('POST', '/api/assets', body) : api<Asset>('PUT', `/api/assets/${id}`, body));
 
+/** A device with its first check. When only the check fails the device is kept, and the caller offers to add one. */
+export const useAddDevice = () =>
+  useWrite('assets', async ({ device, check }: { device: AssetRequest; check: CheckRequest | null }) => {
+    const asset = await api<Asset>('POST', '/api/assets', device);
+    const watched = check !== null &&
+      await api<Check>('POST', `/api/assets/${asset.id}/checks`, check).then(() => true, () => false);
+    return { asset, watched };
+  });
+
 export const useSaveCheck = (assetId: number, id?: number) =>
   useWrite('assets', (body: CheckRequest) =>
     id === undefined
@@ -133,3 +142,27 @@ export const useRemove = (path: string) => useMutation({ mutationFn: () => api<u
 export const useIncidentAction = (id: number) =>
   useWrite('incidents', ({ action, comment }: { action: 'ack' | 'resolve' | 'comments'; comment: string }) =>
     api<unknown>('POST', `/api/incidents/${id}/${action}`, { comment: comment || null }));
+
+export const useIntelStatus = () =>
+  useQuery({ queryKey: ['intel', 'status'], queryFn: () => api<IntelStatus>('GET', '/api/intel/status') });
+
+/** Costs provider quota, so it never refetches on its own. */
+export const useIpLookup = (ip: string, enabled: boolean) => {
+  const client = useQueryClient();
+  return useQuery({
+    queryKey: ['intel', 'ip', ip],
+    queryFn: async () => {
+      const result = await api<IpReputation>('GET', `/api/intel/ip/${encodeURIComponent(ip)}`);
+      void client.invalidateQueries({ queryKey: ['intel', 'lookups'] });
+      return result;
+    },
+    enabled: enabled && ip !== '',
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: false,
+  });
+};
+
+export const useRecentLookups = () =>
+  useQuery({ queryKey: ['intel', 'lookups'], queryFn: () => api<Page<RecentLookup>>('GET', '/api/intel/lookups?size=10') });
