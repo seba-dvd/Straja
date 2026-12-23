@@ -1,9 +1,13 @@
 package com.straja.incident.repository;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import com.straja.incident.domain.Incident;
+import com.straja.incident.domain.IncidentSource;
 import com.straja.incident.domain.IncidentStatus;
+import com.straja.incident.domain.IncidentType;
 import com.straja.incident.domain.Severity;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
@@ -28,12 +32,29 @@ public interface IncidentRepository extends JpaRepository<Incident, Long> {
     @Query("select i from Incident i where i.id = :id")
     Optional<Incident> findByIdForUpdate(@Param("id") Long id);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select i from Incident i
+            where i.type = com.straja.incident.domain.IncidentType.ATTACK
+              and i.status <> com.straja.incident.domain.IncidentStatus.RESOLVED and i.lastSeenAt < :quietSince
+            order by i.id
+            """)
+    List<Incident> findQuietAttacksForUpdate(@Param("quietSince") Instant quietSince);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select i from Incident i
+            where i.source = :source and i.status <> com.straja.incident.domain.IncidentStatus.RESOLVED order by i.id
+            """)
+    List<Incident> findUnresolvedForUpdate(@Param("source") IncidentSource source);
+
     @Query("""
             select i from Incident i
             where (:status is null or i.status = :status)
               and (:severity is null or i.severity = :severity)
+              and (:type is null or i.type = :type)
               and (:assetId is null or i.assetId = :assetId)
             """)
     Page<Incident> search(@Param("status") IncidentStatus status, @Param("severity") Severity severity,
-                          @Param("assetId") Long assetId, Pageable pageable);
+                          @Param("type") IncidentType type,                          @Param("assetId") Long assetId, Pageable pageable);
 }

@@ -11,6 +11,7 @@ import com.straja.incident.domain.Incident;
 import com.straja.incident.domain.IncidentAlertRequested;
 import com.straja.incident.domain.IncidentEvent;
 import com.straja.incident.domain.IncidentStatus;
+import com.straja.incident.domain.IncidentType;
 import com.straja.incident.domain.Severity;
 import com.straja.incident.repository.AlertRepository;
 import com.straja.incident.repository.IncidentEventRepository;
@@ -47,8 +48,9 @@ public class IncidentService {
     }
 
     @Transactional(readOnly = true)
-    public Page<Incident> search(IncidentStatus status, Severity severity, Long assetId, Pageable pageable) {
-        return incidents.search(status, severity, assetId, pageable);
+    public Page<Incident> search(IncidentStatus status, Severity severity, IncidentType type, Long assetId,
+                                 Pageable pageable) {
+        return incidents.search(status, severity, type, assetId, pageable);
     }
 
     @Transactional(readOnly = true)
@@ -77,7 +79,10 @@ public class IncidentService {
         String actor = ActorResolver.currentActor();
         incident.resolve(clock.instant());
         audit.record(id, actor, AuditAction.RESOLVED, comment);
-        events.publishEvent(new IncidentAlertRequested(id, AlertTrigger.RESOLVED, actor));
+        // Quiet attack rules never announced the incident, so its end is no news either.
+        if (incident.getType() != IncidentType.ATTACK || alerts.existsByIncidentId(id)) {
+            events.publishEvent(new IncidentAlertRequested(id, AlertTrigger.RESOLVED, actor));
+        }
         log.info("Incident {} resolved by {}", id, actor);
         return incident;
     }

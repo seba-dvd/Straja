@@ -198,6 +198,20 @@ class IntelApiIT {
     }
 
     @Test
+    void internalLookupsNeedTheMachinePermission() throws Exception {
+        mvc.perform(get("/internal/intel/ip/8.8.8.8")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("PERM_intel.lookup"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.riskScore").isNumber())
+                .andExpect(jsonPath("$.countryCode").value("NL"));
+        mvc.perform(get("/api/intel/lookups").with(jwt().authorities(new SimpleGrantedAuthority("PERM_intel.lookup"))))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/internal/intel/ip/8.8.8.8")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("PERM_events.ingest"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void internalPathsAreClosedAndHealthIsOpen() throws Exception {
         mvc.perform(get("/internal/intel/ip/8.8.8.8").with(role("ADMIN"))).andExpect(status().isForbidden());
         mvc.perform(get("/actuator/health")).andExpect(status().isOk());

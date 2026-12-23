@@ -19,6 +19,8 @@ public record IncidentResponse(
         String title,
         String dedupKey,
         String mitreTechnique,
+        String srcIp,
+        String ruleId,
         int occurrenceCount,
         Instant openedAt,
         Instant lastSeenAt,
@@ -29,6 +31,7 @@ public record IncidentResponse(
         return new IncidentResponse(incident.getId(), incident.getAssetId(), incident.getAssetName(),
                 incident.getSource(), incident.getType(), incident.getSeverity(), incident.getStatus(),
                 incident.getTitle(), incident.getDedupKey(), incident.getMitreTechnique(),
+                incident.getSrcIp(), incident.getRuleId(),
                 incident.getOccurrenceCount(), incident.getOpenedAt(), incident.getLastSeenAt(),
                 incident.getAckedAt(), incident.getResolvedAt());
     }

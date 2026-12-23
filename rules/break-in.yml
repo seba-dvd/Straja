@@ -1,0 +1,8 @@
+id: break-in
+title: Got in with a guessed password
+description: A guessed password worked. In the honeypot this is expected. On a real device, change the password at once.
+mitre: T1078
+severity: high
+notify: false
+when:
+  event: login_succeeded

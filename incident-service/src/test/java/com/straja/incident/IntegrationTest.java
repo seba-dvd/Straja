@@ -33,6 +33,8 @@ public abstract class IntegrationTest {
     protected static final String TELEGRAM_TOKEN = "it-test-token";
     protected static final String TELEGRAM_PATH = "/bot" + TELEGRAM_TOKEN + "/sendMessage";
 
+    protected static final String TOKEN_PATH = "/realms/straja/protocol/openid-connect/token";
+
     @ServiceConnection
     static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4");
 
@@ -49,6 +51,13 @@ public abstract class IntegrationTest {
         registry.add("straja.alerts.telegram.bot-token", () -> TELEGRAM_TOKEN);
         registry.add("straja.alerts.telegram.chat-id", () -> "-100200300");
         registry.add("straja.alerts.retry.backoff", () -> "10ms");
+        registry.add("straja.attacks.ingest-enabled", () -> true);
+        registry.add("straja.attacks.enrichment.enabled", () -> true);
+        // Lookups run only when a test asks for them. WireMock plays Keycloak and intel-service too.
+        registry.add("straja.attacks.enrichment.interval", () -> "1h");
+        registry.add("straja.attacks.enrichment.intel-service-url", TELEGRAM::baseUrl);
+        registry.add("spring.security.oauth2.client.provider.keycloak.token-uri", () -> TELEGRAM.baseUrl() + TOKEN_PATH);
+        registry.add("spring.security.oauth2.client.registration.intel-service.client-secret", () -> "it-secret");
     }
 
     @Autowired

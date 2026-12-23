@@ -7,5 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface AlertRepository extends JpaRepository<Alert, Long> {
 
+    boolean existsByIncidentId(Long incidentId);
+
     Page<Alert> findByIncidentId(Long incidentId, Pageable pageable);
 }

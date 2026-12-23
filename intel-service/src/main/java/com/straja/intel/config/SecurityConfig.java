@@ -1,6 +1,7 @@
 package com.straja.intel.config;
 
 import com.straja.common.security.StrajaHttpSecurity;
+import com.straja.intel.api.InternalIntelController;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -15,8 +16,9 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationConverter jwtAuthenticationConverter)
             throws Exception {
-        // TODO(phase2): open /internal/intel/** to incident-service when it enriches honeypot events.
-        return StrajaHttpSecurity.applyDefaults(http, jwtAuthenticationConverter,
-                auth -> auth.requestMatchers("/internal/**").denyAll()).build();
+        // Closed at the URL level too, not only by @PreAuthorize on the controller.
+        return StrajaHttpSecurity.applyDefaults(http, jwtAuthenticationConverter, auth -> auth
+                .requestMatchers("/internal/intel/**").hasAuthority(InternalIntelController.LOOKUP_PERMISSION)
+                .requestMatchers("/internal/**").denyAll()).build();
     }
 }

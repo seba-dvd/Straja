@@ -1,0 +1,8 @@
+id: known-attacker
+title: Known attacker
+description: Threat databases already know this address for attacks (risk score of 75 or more).
+mitre: T1595
+severity: medium
+notify: false
+when:
+  risk_at_least: 75

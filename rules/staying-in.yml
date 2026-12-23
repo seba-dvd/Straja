@@ -1,0 +1,9 @@
+id: staying-in
+title: Trying to keep access
+description: The attacker tried to add a login key, a user or a scheduled task, to be able to come back later.
+mitre: T1098.004
+severity: critical
+notify: true
+when:
+  event: command
+  command_contains: ["authorized_keys", "crontab", "useradd", "adduser", "chpasswd"]

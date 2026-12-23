@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 
 import com.github.tomakehurst.wiremock.WireMockServer;
 import org.junit.jupiter.api.BeforeEach;
@@ -115,6 +116,34 @@ class GatewayIT {
                 .exchange().expectStatus().isOk();
         client.get().uri("/api/assets").header(HttpHeaders.AUTHORIZATION,
                 "Bearer " + TestTokens.token("no-roles")).exchange().expectStatus().isForbidden();
+    }
+
+    @Test
+    void theHoneypotCanSendEventsAndNothingElse() {
+        String honeypot = "Bearer " + TestTokens.token("service-account-honeypot-shipper", claims -> claims
+                .claim("resource_access", Map.of("straja-api", Map.of("roles", List.of("events.ingest")))));
+        String admin = "Bearer " + TestTokens.token("admin-ingest", "ADMIN", "ANALYST", "VIEWER");
+
+        client.post().uri("/api/ingest/events").header(HttpHeaders.AUTHORIZATION, honeypot)
+                .contentType(MediaType.APPLICATION_JSON).bodyValue("{}").exchange().expectStatus().isOk();
+        client.post().uri("/api/ingest/events").header(HttpHeaders.AUTHORIZATION, admin)
+                .contentType(MediaType.APPLICATION_JSON).bodyValue("{}").exchange().expectStatus().isForbidden();
+        client.get().uri("/api/ingest/events").header(HttpHeaders.AUTHORIZATION, admin)
+                .exchange().expectStatus().isForbidden();
+        for (String path : List.of("/api/attacks/status", "/api/incidents", "/api/assets")) {
+            client.get().uri(path).header(HttpHeaders.AUTHORIZATION, honeypot)
+                    .exchange().expectStatus().isForbidden();
+        }
+    }
+
+    @Test
+    void analystsMayRemovePracticeDataButNothingElse() {
+        String analyst = "Bearer " + TestTokens.token("analyst-practice", "ANALYST", "VIEWER");
+
+        client.delete().uri("/api/attacks/practice").header(HttpHeaders.AUTHORIZATION, analyst)
+                .exchange().expectStatus().isOk();
+        client.delete().uri("/api/attacks/other").header(HttpHeaders.AUTHORIZATION, analyst)
+                .exchange().expectStatus().isForbidden();
     }
 
     @Test

@@ -12,23 +12,45 @@
   "ssoSessionIdleTimeout": 1800,
   "roles": {
     "realm": [
-      { "name": "VIEWER", "description": "Read-only access to Straja" },
+      {
+        "name": "VIEWER",
+        "description": "Read-only access to Straja"
+      },
       {
         "name": "ANALYST",
         "description": "Manage assets and checks, triage incidents",
         "composite": true,
-        "composites": { "realm": ["VIEWER"] }
+        "composites": {
+          "realm": [
+            "VIEWER"
+          ]
+        }
       },
       {
         "name": "ADMIN",
         "description": "Full access, including deletions",
         "composite": true,
-        "composites": { "realm": ["ANALYST"] }
+        "composites": {
+          "realm": [
+            "ANALYST"
+          ]
+        }
       }
     ],
     "client": {
       "straja-api": [
-        { "name": "incident.signals", "description": "Machine permission: post monitor signals to incident-service" }
+        {
+          "name": "incident.signals",
+          "description": "Machine permission: post monitor signals to incident-service"
+        },
+        {
+          "name": "intel.lookup",
+          "description": "Machine permission: look up IP reputation at intel-service"
+        },
+        {
+          "name": "events.ingest",
+          "description": "Machine permission: send honeypot events to incident-service"
+        }
       ]
     }
   },
@@ -61,7 +83,10 @@
         "http://localhost:5173/*",
         "https://oauth.pstmn.io/v1/callback"
       ],
-      "webOrigins": ["http://localhost:8080", "http://localhost:5173"],
+      "webOrigins": [
+        "http://localhost:8080",
+        "http://localhost:5173"
+      ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "http://localhost:8080/*##http://localhost:5173/*"
@@ -105,6 +130,58 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "incident-service",
+      "name": "incident-service (machine client)",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${INCIDENT_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocol": "openid-connect",
+      "protocolMappers": [
+        {
+          "name": "straja-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "straja-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "honeypot-shipper",
+      "name": "honeypot-shipper (machine client)",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${HONEYPOT_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocol": "openid-connect",
+      "protocolMappers": [
+        {
+          "name": "straja-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "straja-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
     }
   ],
   "users": [
@@ -112,7 +189,31 @@
       "username": "service-account-monitor-service",
       "enabled": true,
       "serviceAccountClientId": "monitor-service",
-      "clientRoles": { "straja-api": ["incident.signals"] }
+      "clientRoles": {
+        "straja-api": [
+          "incident.signals"
+        ]
+      }
+    },
+    {
+      "username": "service-account-incident-service",
+      "enabled": true,
+      "serviceAccountClientId": "incident-service",
+      "clientRoles": {
+        "straja-api": [
+          "intel.lookup"
+        ]
+      }
+    },
+    {
+      "username": "service-account-honeypot-shipper",
+      "enabled": true,
+      "serviceAccountClientId": "honeypot-shipper",
+      "clientRoles": {
+        "straja-api": [
+          "events.ingest"
+        ]
+      }
     },
     {
       "username": "admin",
@@ -121,8 +222,16 @@
       "emailVerified": true,
       "firstName": "Dev",
       "lastName": "Admin",
-      "realmRoles": ["ADMIN"],
-      "credentials": [{ "type": "password", "value": "${DEV_ADMIN_PASSWORD}", "temporary": false }]
+      "realmRoles": [
+        "ADMIN"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEV_ADMIN_PASSWORD}",
+          "temporary": false
+        }
+      ]
     },
     {
       "username": "analyst",
@@ -131,8 +240,16 @@
       "emailVerified": true,
       "firstName": "Dev",
       "lastName": "Analyst",
-      "realmRoles": ["ANALYST"],
-      "credentials": [{ "type": "password", "value": "${DEV_ANALYST_PASSWORD}", "temporary": false }]
+      "realmRoles": [
+        "ANALYST"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEV_ANALYST_PASSWORD}",
+          "temporary": false
+        }
+      ]
     },
     {
       "username": "viewer",
@@ -141,8 +258,16 @@
       "emailVerified": true,
       "firstName": "Dev",
       "lastName": "Viewer",
-      "realmRoles": ["VIEWER"],
-      "credentials": [{ "type": "password", "value": "${DEV_VIEWER_PASSWORD}", "temporary": false }]
+      "realmRoles": [
+        "VIEWER"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEV_VIEWER_PASSWORD}",
+          "temporary": false
+        }
+      ]
     }
   ]
 }
