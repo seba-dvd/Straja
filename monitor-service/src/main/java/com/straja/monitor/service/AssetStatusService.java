@@ -3,6 +3,8 @@ package com.straja.monitor.service;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import com.straja.common.error.NotFoundException;
 import com.straja.monitor.api.dto.AssetStatusResponse;
@@ -16,6 +18,8 @@ import com.straja.monitor.domain.Uptime;
 import com.straja.monitor.repository.AssetRepository;
 import com.straja.monitor.repository.CheckRepository;
 import com.straja.monitor.repository.CheckResultRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +44,19 @@ public class AssetStatusService {
         Asset asset = assets.findById(assetId).orElseThrow(() -> new NotFoundException("Asset", assetId));
         List<Check> assetChecks = checks.findByAssetId(assetId);
         return AssetStatusResponse.of(asset, OverallStatus.of(assetChecks), assetChecks);
+    }
+
+    /** Status of a page of assets, with one query for all their checks. */
+    @Transactional(readOnly = true)
+    public Page<AssetStatusResponse> statuses(Pageable pageable) {
+        Page<Asset> page = assets.findAll(pageable);
+        Map<Long, List<Check>> checksByAsset = checks
+                .findByAssetIdInOrderById(page.getContent().stream().map(Asset::getId).toList()).stream()
+                .collect(Collectors.groupingBy(Check::getAssetId));
+        return page.map(asset -> {
+            List<Check> assetChecks = checksByAsset.getOrDefault(asset.getId(), List.of());
+            return AssetStatusResponse.of(asset, OverallStatus.of(assetChecks), assetChecks);
+        });
     }
 
     @Transactional(readOnly = true)

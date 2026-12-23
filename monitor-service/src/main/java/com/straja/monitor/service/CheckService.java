@@ -1,13 +1,17 @@
 package com.straja.monitor.service;
 
+import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 
 import com.straja.common.error.BusinessRuleException;
 import com.straja.common.error.NotFoundException;
 import com.straja.common.security.ActorResolver;
 import com.straja.monitor.api.dto.CheckRequest;
+import com.straja.monitor.api.dto.LatencySeriesResponse;
+import com.straja.monitor.api.dto.UptimeWindow;
 import com.straja.monitor.domain.Check;
 import com.straja.monitor.domain.CheckResult;
 import com.straja.monitor.domain.CheckSpec;
@@ -92,6 +96,24 @@ public class CheckService {
             throw new BusinessRuleException("from must not be after to");
         }
         return results.findByCheckIdAndCheckedAtBetween(checkId, start, end, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public LatencySeriesResponse latency(Long checkId, UptimeWindow window) {
+        if (!checks.existsById(checkId)) {
+            throw new NotFoundException("Check", checkId);
+        }
+        Instant to = clock.instant();
+        Instant from = to.minus(window.duration());
+        long bucketSeconds = window.bucket().toSeconds();
+        List<LatencySeriesResponse.Point> points = results.latencyBuckets(checkId, from, to, bucketSeconds).stream()
+                .map(bucket -> new LatencySeriesResponse.Point(
+                        Instant.ofEpochSecond(bucket.getBucket() * bucketSeconds),
+                        bucket.getAvgLatencyMs() == null ? null
+                                : bucket.getAvgLatencyMs().setScale(1, RoundingMode.HALF_UP).doubleValue(),
+                        bucket.getMaxLatencyMs(), bucket.getTotal(), bucket.getDown()))
+                .toList();
+        return new LatencySeriesResponse(checkId, window.label(), from, to, bucketSeconds, points);
     }
 
     /** Applies per-type defaults and cross-field rules that Bean Validation cannot express. */

@@ -1,6 +1,7 @@
 package com.straja.monitor.api;
 
 import java.net.URI;
+import java.util.function.Function;
 
 import com.straja.common.api.PageResponse;
 import com.straja.monitor.api.dto.AssetRequest;
@@ -63,6 +64,14 @@ public class AssetController {
         return PageResponse.of(assetService.list(pageable), AssetResponse::from);
     }
 
+    @GetMapping("/status")
+    @PreAuthorize("hasRole('VIEWER')")
+    @Operation(summary = "Current status of all assets", description = "The dashboard's status grid in one request.")
+    public PageResponse<AssetStatusResponse> statuses(
+            @ParameterObject @PageableDefault(size = 50, sort = "id", direction = Sort.Direction.ASC) Pageable pageable) {
+        return PageResponse.of(statusService.statuses(pageable), Function.identity());
+    }
+
     @GetMapping("/{id}")
     @PreAuthorize("hasRole('VIEWER')")
     @Operation(summary = "Get an asset")
@@ -111,7 +120,7 @@ public class AssetController {
 
     @GetMapping("/{id}/uptime")
     @PreAuthorize("hasRole('VIEWER')")
-    @Operation(summary = "Uptime percentage of an asset", description = "window: 24h (default), 7d or 30d.")
+    @Operation(summary = "Uptime percentage of an asset", description = "window: 1h, 24h (default), 7d or 30d.")
     public UptimeResponse uptime(@PathVariable Long id, @RequestParam(defaultValue = "24h") UptimeWindow window) {
         return statusService.uptime(id, window);
     }
