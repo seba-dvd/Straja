@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { LatencySeries } from '../api/types';
 import { segments, ticks, timeLabel } from '../lib/chart';
-import { dateTime, milliseconds, plural } from '../lib/format';
+import { dateTime, duration, milliseconds, plural } from '../lib/format';
 
 const HEIGHT = 240;
 const PAD = { top: 14, right: 12, bottom: 28, left: 56 };
@@ -113,7 +113,7 @@ export function LatencyChart({ series }: { series: LatencySeries }) {
         )}
       </div>
       <figcaption>
-        <span>Average latency per {series.bucketSeconds < 3600 ? plural(series.bucketSeconds / 60, 'minute') : plural(series.bucketSeconds / 3600, 'hour')}.</span>
+        <span>Each point is the average of {duration(bucket)}.</span>
         {failures > 0 && <span className="failure-key">Red marks: failed checks</span>}
       </figcaption>
       <details>
