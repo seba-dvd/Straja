@@ -26,12 +26,29 @@ spring:
     web:
       pageable:
         max-page-size: 100
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2s
+      connect-timeout: 2s
+      repositories:
+        enabled: false
 
 straja:
   security:
     issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/straja}
     jwk-set-uri: ${KEYCLOAK_JWKS_URI:http://localhost:8180/realms/straja/protocol/openid-connect/certs}
     audience: straja-api
+  # Defaults (URLs, weights, limits, timeouts) are in IntelProperties. A provider without a key is skipped.
+  intel:
+    abuse-ipdb:
+      api-key: ${ABUSEIPDB_API_KEY:}
+    virus-total:
+      api-key: ${VIRUSTOTAL_API_KEY:}
+    geo-lite:
+      account-id: ${MAXMIND_ACCOUNT_ID:}
+      license-key: ${MAXMIND_LICENSE_KEY:}
 
 management:
   endpoints:

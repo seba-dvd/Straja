@@ -15,7 +15,7 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationConverter jwtAuthenticationConverter)
             throws Exception {
-        // TODO(phase2): open /internal/intel/** to the incident-service machine client.
+        // TODO(phase2): open /internal/intel/** to incident-service when it enriches honeypot events.
         return StrajaHttpSecurity.applyDefaults(http, jwtAuthenticationConverter,
                 auth -> auth.requestMatchers("/internal/**").denyAll()).build();
     }
