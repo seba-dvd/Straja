@@ -29,13 +29,12 @@ Click **Add device**, fill in the name and address, and say what it is. Straja s
 
 | Device | Good first check |
 |---|---|
-| Router | Its settings page (port 80). If that fails, another port: 443 or 53 |
-| Raspberry Pi, Linux | Remote login, SSH |
-| Windows PC, NAS | File sharing (port 445) |
+| Router, Raspberry Pi, TV, NAS, smart device | It is switched on (ping) |
+| Windows PC | File sharing (port 445): Windows usually ignores ping |
 | Website | Its web page (https) |
 
-A check needs something on the device that answers. Phones, TVs and PCs with a strict firewall often answer nothing,
-so Straja cannot watch them yet.
+Phones stop answering when they sleep, so they can look offline while they are fine. A PC with a strict firewall may
+answer nothing at all.
 
 ## 5. Try it
 

@@ -11,6 +11,7 @@ import jakarta.validation.constraints.Size;
 
 /**
  * Check configuration. Defaults: HTTP port 80 (443 with tls), path "/"; TLS_EXPIRY port 443. TCP requires a port.
+ * PING takes neither port nor path.
  */
 public record CheckRequest(
         @NotNull CheckType type,

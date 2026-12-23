@@ -3,7 +3,7 @@
 export const ASSET_TYPES = ['SERVER', 'WEBSITE', 'ROUTER', 'IOT', 'VM'] as const;
 export const CRITICALITIES = ['LOW', 'MEDIUM', 'HIGH'] as const;
 export const LOCATIONS = ['HOME', 'CLOUD'] as const;
-export const CHECK_TYPES = ['HTTP', 'TCP', 'TLS_EXPIRY'] as const;
+export const CHECK_TYPES = ['PING', 'HTTP', 'TCP', 'TLS_EXPIRY'] as const;
 export const SEVERITIES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO'] as const;
 export const INCIDENT_STATUSES = ['OPEN', 'ACKNOWLEDGED', 'RESOLVED'] as const;
 export const TIME_WINDOWS = ['1h', '24h', '7d', '30d'] as const;

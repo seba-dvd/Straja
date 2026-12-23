@@ -5,7 +5,7 @@ const LABELS: Record<string, string> = {
   LOW: 'Low', MEDIUM: 'Medium', HIGH: 'High', CRITICAL: 'Critical', INFO: 'Info',
   OPEN: 'Open', ACKNOWLEDGED: 'Being handled', RESOLVED: 'Solved', AUTO_RESOLVED: 'Back online, solved on its own',
   OPENED: 'Problem found', DEDUPLICATED: 'Still happening', COMMENTED: 'Commented',
-  HTTP: 'Web page', TCP: 'Port', TLS_EXPIRY: 'Certificate',
+  PING: 'Switched on', HTTP: 'Web page', TCP: 'Port', TLS_EXPIRY: 'Certificate',
   ASSET_DOWN: 'Device offline', TLS_EXPIRING: 'Certificate expiring', NEW_OPEN_PORT: 'New open port',
   TELEGRAM: 'Telegram', EMAIL: 'Email', SENT: 'Sent', FAILED: 'Failed', SKIPPED: 'Not sent',
   MONITOR: 'Straja', PROBE: 'Probe', HONEYPOT: 'Honeypot',

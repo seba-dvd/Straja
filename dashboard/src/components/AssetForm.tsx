@@ -120,7 +120,7 @@ export function AddDevice(props: { onClose: () => void; onAdded: (asset: Asset, 
       {
         device: readDevice(form, type),
         check: check
-          ? { ...check, port: check.port || Number(form.get('port')), intervalSeconds: 30, timeoutMs: 3000, failureThreshold: 3, enabled: true }
+          ? { ...check, port: check.port === 0 ? Number(form.get('port')) : check.port, intervalSeconds: 30, timeoutMs: 3000, failureThreshold: 3, enabled: true }
           : null,
       },
       { onSuccess: ({ asset, watched }) => props.onAdded(asset, watched) },
@@ -132,7 +132,7 @@ export function AddDevice(props: { onClose: () => void; onAdded: (asset: Asset, 
       <form onSubmit={submit}>
         <DeviceFields fields={add.error instanceof ApiError ? add.error.fields : {}} type={type} onType={setType} />
         <div className="field-row">
-          <Field label="How can Straja tell it is online?" hint={probe?.check ? 'Checked every 30 seconds. You can add more checks later.' : 'Straja cannot watch it until you add a check.'}>
+          <Field label="How can Straja tell it is online?" hint={probe?.value === 'ping' ? 'Works for most devices. Windows PCs and sleeping phones may not answer.' : probe?.check ? 'Checked every 30 seconds. You can add more checks later.' : 'Straja cannot watch it until you add a check.'}>
             {(id, note) => (
               <select id={id} value={probe?.value} onChange={(event) => setChosen(event.target.value)} aria-describedby={note}>
                 {PROBES.map((option) => <option key={option.value} value={option.value}>{option.text}</option>)}

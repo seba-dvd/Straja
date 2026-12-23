@@ -94,7 +94,8 @@ public class SignalReconciler {
     private SignalPayload down(Asset asset, List<Check> failing, Instant now) {
         Check worst = failing.stream().max(Comparator.comparingInt(Check::getConsecutiveFailures)).orElseThrow();
         StringBuilder message = new StringBuilder()
-                .append(worst.getType()).append(" check on port ").append(worst.getPort())
+                .append(worst.getType()).append(" check")
+                .append(worst.getPort() == null ? "" : " on port " + worst.getPort())
                 .append(" failed ").append(worst.getConsecutiveFailures()).append(" times in a row");
         results.findFirstByCheckIdOrderByIdDesc(worst.getId()).map(CheckResult::getMessage)
                 .ifPresent(last -> message.append(": ").append(last));

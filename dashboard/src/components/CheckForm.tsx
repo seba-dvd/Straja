@@ -6,6 +6,7 @@ import { duration, label } from '../lib/format';
 import { Dialog, Field, Segmented } from './ui';
 
 const EXPLAIN: Record<CheckType, string> = {
+  PING: 'Asks the device if it is there. Works for most devices, but Windows PCs and sleeping phones may not answer.',
   HTTP: 'Opens a web page and expects it to load.',
   TCP: 'Knocks on a port. Use 22 for remote login (SSH), 445 for Windows file sharing.',
   TLS_EXPIRY: 'Warns you before the security certificate of a website expires.',
@@ -14,7 +15,7 @@ const EXPLAIN: Record<CheckType, string> = {
 export function CheckForm(props: { assetId: number; check?: Check; onClose: () => void; onSaved: () => void }) {
   const { check } = props;
   const save = useSaveCheck(props.assetId, check?.id);
-  const [type, setType] = useState<CheckType>(check?.type ?? 'HTTP');
+  const [type, setType] = useState<CheckType>(check?.type ?? 'PING');
   const [interval, setInterval] = useState(check?.intervalSeconds ?? 30);
   const [threshold, setThreshold] = useState(check?.failureThreshold ?? 3);
   const fields = save.error instanceof ApiError ? save.error.fields : {};
@@ -44,7 +45,7 @@ export function CheckForm(props: { assetId: number; check?: Check; onClose: () =
         <Segmented legend="Type of check" value={type} onChange={setType}
           options={CHECK_TYPES.map((value) => ({ value, label: label(value) }))} />
         <p className="muted">{EXPLAIN[type]}</p>
-        <div className="field-row">
+        {type !== 'PING' && <div className="field-row">
           <Field label="Port" error={fields.port} hint={type === 'TCP' ? undefined : type === 'HTTP' ? 'Empty: 80, or 443 with HTTPS' : 'Empty: 443'}>
             {(id, note) => <input id={id} name="port" type="number" min={1} max={65535} required={type === 'TCP'} defaultValue={check?.port ?? ''} aria-describedby={note} />}
           </Field>
@@ -53,7 +54,7 @@ export function CheckForm(props: { assetId: number; check?: Check; onClose: () =
               {(id, note) => <input id={id} name="path" pattern="/\S*" title="Starts with / and has no spaces" maxLength={255} defaultValue={check?.path ?? '/'} aria-describedby={note} spellCheck={false} />}
             </Field>
           )}
-        </div>
+        </div>}
         {type === 'HTTP' && (
           <label className="toggle"><input type="checkbox" name="tls" defaultChecked={check?.tls} /> Use HTTPS</label>
         )}

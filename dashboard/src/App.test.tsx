@@ -142,7 +142,7 @@ describe('assets', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(calls.filter((call) => call.method === 'POST').map(({ path, body }) => ({ path, body }))).toEqual([
       { path: '/api/assets', body: { name: 'pi', host: '192.168.1.20', type: 'IOT', criticality: 'MEDIUM', location: 'HOME', enabled: true } },
-      { path: '/api/assets/5/checks', body: { type: 'TCP', port: 22, path: null, tls: false, intervalSeconds: 30, timeoutMs: 3000, failureThreshold: 3, enabled: true } },
+      { path: '/api/assets/5/checks', body: { type: 'PING', port: null, path: null, tls: false, intervalSeconds: 30, timeoutMs: 3000, failureThreshold: 3, enabled: true } },
     ]);
   });
 

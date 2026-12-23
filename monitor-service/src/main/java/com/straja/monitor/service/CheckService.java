@@ -124,6 +124,13 @@ public class CheckService {
             throw new BusinessRuleException("timeoutMs must be shorter than the interval");
         }
         return switch (request.type()) {
+            case PING -> {
+                requireNoPath(request);
+                if (request.port() != null) {
+                    throw new BusinessRuleException("A PING check has no port");
+                }
+                yield spec(request, null, null, false, enabled);
+            }
             case TCP -> {
                 if (request.port() == null) {
                     throw new BusinessRuleException("A TCP check requires a port");
@@ -147,7 +154,7 @@ public class CheckService {
         }
     }
 
-    private static CheckSpec spec(CheckRequest request, int port, String path, boolean tls, boolean enabled) {
+    private static CheckSpec spec(CheckRequest request, Integer port, String path, boolean tls, boolean enabled) {
         return new CheckSpec(request.type(), port, path, tls, request.intervalSeconds(), request.timeoutMs(),
                 request.failureThreshold(), enabled);
     }
