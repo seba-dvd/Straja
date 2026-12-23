@@ -1,0 +1,67 @@
+import { useEffect, type ReactNode } from 'react';
+import { hasAuthParams, useAuth } from 'react-oidc-context';
+import { Logo } from '../components/Logo';
+
+const RESUME_KEY = 'straja.resume';
+
+/** Where to return after login, carried through Keycloak in the OIDC state. */
+function returnTo() {
+  return { returnTo: window.location.pathname + window.location.search };
+}
+
+/** Shows the app only to a signed-in user; after a reload it resumes the Keycloak session without a click. */
+export function AuthGate({ children }: { children: ReactNode }) {
+  const auth = useAuth();
+  const signedIn = auth.isAuthenticated;
+  const canResume =
+    !signedIn && !auth.isLoading && !auth.activeNavigator && !auth.error && !hasAuthParams() &&
+    sessionStorage.getItem(RESUME_KEY) !== null;
+
+  useEffect(() => {
+    if (signedIn) sessionStorage.setItem(RESUME_KEY, '1');
+  }, [signedIn]);
+
+  const { signinRedirect } = auth;
+  useEffect(() => {
+    if (!canResume) return;
+    // Removed first, so an ended Keycloak session shows the sign-in screen instead of a redirect loop.
+    sessionStorage.removeItem(RESUME_KEY);
+    void signinRedirect({ prompt: 'none', state: returnTo() });
+  }, [canResume, signinRedirect]);
+
+  if (signedIn) return children;
+  if (auth.isLoading || auth.activeNavigator || canResume) {
+    return (
+      <main className="gate" aria-busy="true">
+        <Logo />
+        <p role="status">Checking your session…</p>
+      </main>
+    );
+  }
+
+  const sessionEnded = auth.error && /login_required|Login required/.test(auth.error.message);
+  return (
+    <main className="gate">
+      <div className="gate-art" aria-hidden="true">
+        <Logo />
+      </div>
+      <div className="gate-body">
+        <h1>Straja</h1>
+        <p>Know when something on your network goes down, and what happened next.</p>
+        {auth.error && (
+          <p className="notice notice-down" role="alert">
+            {sessionEnded
+              ? 'Your session ended. Sign in again to continue.'
+              : `Sign-in did not work. Check that Keycloak is running, then try again. (${auth.error.message})`}
+          </p>
+        )}
+        <button
+          className="btn btn-primary btn-lg"
+          onClick={() => void auth.signinRedirect({ state: returnTo() }).catch(() => undefined)}
+        >
+          Sign in
+        </button>
+      </div>
+    </main>
+  );
+}
