@@ -23,9 +23,9 @@ export function useIncidentWatch(): number {
     const opened = [...current.values()].filter((incident) => !previous.has(incident.id));
     const closed = [...previous.values()].filter((incident) => !current.has(incident.id));
     // One attack can open many incidents at once; a pile of messages would hide the page.
-    if (opened.length > MAX_TOASTS) toast({ tone: 'down', title: `${opened.length} new incidents`, to: '/incidents' });
+    if (opened.length > MAX_TOASTS) toast({ tone: 'down', title: `${opened.length} new incidents`, text: 'Straja found several problems at once.', to: '/incidents' });
     else opened.forEach((incident) => toast({ tone: 'down', title: 'New incident', text: incidentTitle(incident), to: `/incidents/${incident.id}` }));
-    if (closed.length > MAX_TOASTS) toast({ tone: 'up', title: `${closed.length} incidents solved`, to: '/incidents?status=RESOLVED' });
+    if (closed.length > MAX_TOASTS) toast({ tone: 'up', title: `${closed.length} incidents solved`, text: 'They no longer need you.', to: '/incidents?status=RESOLVED' });
     else closed.forEach((incident) => toast({ tone: 'up', title: 'Solved', text: incidentTitle({ ...incident, resolvedAt: '' }), to: `/incidents/${incident.id}` }));
   }, [data, toast]);
 

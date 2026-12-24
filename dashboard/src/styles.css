@@ -90,6 +90,7 @@ main > section, .history, .columns section { display: grid; gap: 14px; align-con
 .btn-icon { width: 44px; padding: 0; border-color: transparent; background: transparent; color: inherit; flex: none; }
 .side .btn-icon:hover { background: #ffffff1f; }
 .link { padding: 0; border: 0; background: none; font-weight: 650; text-align: left; cursor: pointer; }
+.link-strong { justify-self: start; color: var(--accent); }
 .link:hover { text-decoration: underline; }
 input:not([type='checkbox'], [type='radio']), select, textarea { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--control); border-radius: var(--radius); background: var(--surface); }
 input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }

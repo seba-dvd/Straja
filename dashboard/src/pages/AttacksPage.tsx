@@ -142,10 +142,10 @@ function Summary({ summary, source, window, now, onPick }: {
               <li key={attacker.ip} className="row attacker-row">
                 <span className={`status risk-${level}`}><Icon aria-hidden="true" /> {text}</span>
                 <span className="row-main">
-                  <button className="link" onClick={() => onPick(attacker.ip)} title="Show what this address did"><code>{attacker.ip}</code></button>
+                  <button className="link link-strong" onClick={() => onPick(attacker.ip)} title="Show what this address did"><code>{attacker.ip}</code></button>
                   <small>{[country(attacker.countryCode), attacker.networkOwner].filter(Boolean).join(', ') || 'Location not known yet'}</small>
                 </span>
-                <span className="points"><strong>{attacker.events}</strong><small>last <Ago at={attacker.lastSeenAt} now={now} /></small></span>
+                <span className="points"><strong>{attacker.events}</strong><small>{attacker.events === 1 ? 'action' : 'actions'}, last <Ago at={attacker.lastSeenAt} now={now} /></small></span>
               </li>
             );
           })}
