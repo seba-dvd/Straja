@@ -22,12 +22,17 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties("straja.attacks")
 public record AttackProperties(
-        @DefaultValue("false") boolean ingestEnabled,
+        @DefaultValue("false") Boolean ingestEnabled,
         @DefaultValue("../rules") @NotNull Path rulesDir,
         @DefaultValue("90d") @NotNull Duration retention,
         @DefaultValue("24h") @NotNull Duration quietAfter,
         @DefaultValue("5m") @NotNull Duration repeatAfter,
         @DefaultValue @Valid Enrichment enrichment) {
+
+    /** Compose passes an empty text while the secret is not set, which binds to null. That means off. */
+    public AttackProperties {
+        ingestEnabled = Boolean.TRUE.equals(ingestEnabled);
+    }
 
     /**
      * @param enabled      ask intel-service about attacking addresses; off until incident-service has a client secret
@@ -35,12 +40,16 @@ public record AttackProperties(
      * @param refreshAfter an address that comes back is looked up again after this long
      */
     public record Enrichment(
-            @DefaultValue("false") boolean enabled,
+            @DefaultValue("false") Boolean enabled,
             @DefaultValue("http://localhost:8082") @NotBlank String intelServiceUrl,
             @DefaultValue("3") @Min(1) @Max(50) int perRun,
             @DefaultValue("7d") @NotNull Duration refreshAfter,
             @DefaultValue("2s") @NotNull Duration connectTimeout,
             @DefaultValue("20s") @NotNull Duration readTimeout) {
+
+        public Enrichment {
+            enabled = Boolean.TRUE.equals(enabled);
+        }
 
         /** Name of the OAuth2 client registration used for the client-credentials token. */
         static final String CLIENT_REGISTRATION_ID = "intel-service";
