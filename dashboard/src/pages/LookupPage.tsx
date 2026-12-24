@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router';
 import { useIntelStatus, useIpLookup, useRecentLookups } from '../api/hooks';
 import type { IntelSource, IpReputation, RiskLevel, SourceResult } from '../api/types';
 import { useSession } from '../auth/session';
-import { Ago, LoadError, Skeleton } from '../components/ui';
+import { Ago, LoadError, PageTitle, Skeleton } from '../components/ui';
 import { country } from '../lib/words';
 import { useNow } from '../lib/useNow';
 
@@ -35,7 +35,7 @@ export function LookupPage() {
     <>
       <header className="page-head">
         <div>
-          <h1>IP lookup</h1>
+          <PageTitle area="lookup" />
           <p className="muted">Saw an unknown address in a log or an alert? See whether others reported it for attacks.</p>
         </div>
       </header>

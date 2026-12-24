@@ -1,10 +1,11 @@
-import { Fingerprint, House, LogOut, Monitor, Moon, Search, Server, Siren, Sun, Swords } from 'lucide-react';
+import { LogOut, Monitor, Moon, Search, Sun } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useAuth } from 'react-oidc-context';
-import { NavLink } from 'react-router';
+import { NavLink, useLocation } from 'react-router';
 import { useSession } from '../auth/session';
 import { label } from '../lib/format';
 import { useTheme } from '../lib/theme';
+import { AREA_NAMES, AREAS, areaOf } from './areas';
 import { Logo } from './Logo';
 import { QuickSearch } from './QuickSearch';
 import { useIncidentWatch } from './useIncidentWatch';
@@ -16,6 +17,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const session = useSession();
   const { theme, cycle } = useTheme();
   const activeIncidents = useIncidentWatch();
+  const area = areaOf(useLocation().pathname);
   const [searching, setSearching] = useState(false);
   const ThemeIcon = THEME_ICON[theme];
 
@@ -40,16 +42,17 @@ export function Shell({ children }: { children: ReactNode }) {
           <Search aria-hidden="true" /> <span>Search</span> <kbd>Ctrl K</kbd>
         </button>
         <nav aria-label="Main">
-          <NavLink to="/" end><House aria-hidden="true" /> Home</NavLink>
-          <NavLink to="/assets"><Server aria-hidden="true" /> Devices</NavLink>
-          <NavLink to="/incidents">
-            <Siren aria-hidden="true" /> Incidents
-            {activeIncidents > 0 && (
-              <span className="count" aria-label={`${activeIncidents} active`}>{activeIncidents}</span>
-            )}
-          </NavLink>
-          <NavLink to="/attacks"><Swords aria-hidden="true" /> Attacks</NavLink>
-          <NavLink to="/lookup"><Fingerprint aria-hidden="true" /> IP lookup</NavLink>
+          {AREA_NAMES.map((key) => {
+            const { path, name, icon: Icon } = AREAS[key];
+            return (
+              <NavLink key={key} to={path} end={key === 'home'} data-area={key}>
+                <Icon aria-hidden="true" /> {name}
+                {key === 'incidents' && activeIncidents > 0 && (
+                  <span className="count" aria-label={`${activeIncidents} active`}>{activeIncidents}</span>
+                )}
+              </NavLink>
+            );
+          })}
         </nav>
         <div className="account">
           <p>
@@ -72,7 +75,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </button>
         </div>
       </header>
-      <main id="main" tabIndex={-1}>{children}</main>
+      <main id="main" tabIndex={-1} data-area={area}>{children}</main>
       {searching && <QuickSearch onClose={() => setSearching(false)} />}
     </div>
   );

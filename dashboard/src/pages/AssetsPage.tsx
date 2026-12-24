@@ -5,7 +5,7 @@ import type { OverallStatus } from '../api/types';
 import { useSession } from '../auth/session';
 import { AddDevice } from '../components/AssetForm';
 import { AssetIcon } from '../components/AssetIcon';
-import { Ago, Empty, LoadError, Segmented, Skeleton, StatusBadge } from '../components/ui';
+import { Ago, Empty, LoadError, PageTitle, Segmented, Skeleton, StatusBadge } from '../components/ui';
 import { label, plural } from '../lib/format';
 import { checkName } from '../lib/words';
 import { useNow } from '../lib/useNow';
@@ -36,7 +36,7 @@ export function AssetsPage() {
 
   return (
     <>
-      <header className="page-head"><h1>Devices</h1>{add}</header>
+      <header className="page-head"><PageTitle area="devices" />{add}</header>
       {isPending ? <Skeleton rows={5} />
         : !data ? <LoadError error={error} retry={() => void refetch()} />
         : data.length === 0 ? <Empty title="No devices yet" action={add}>Add your router, computer or website, and Straja tells you when it goes offline.</Empty>

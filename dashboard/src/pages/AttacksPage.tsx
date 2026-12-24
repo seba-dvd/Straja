@@ -6,7 +6,7 @@ import {
 } from '../api/types';
 import { useSession } from '../auth/session';
 import { EventChart } from '../components/EventChart';
-import { Ago, LoadError, Segmented, SeverityBadge, Skeleton } from '../components/ui';
+import { Ago, LoadError, PageTitle, Segmented, SeverityBadge, Skeleton } from '../components/ui';
 import { label, plural } from '../lib/format';
 import { useNow } from '../lib/useNow';
 import { country, riskWords } from '../lib/words';
@@ -49,7 +49,7 @@ export function AttacksPage() {
     <>
       <header className="page-head">
         <div>
-          <h1>Attacks</h1>
+          <PageTitle area="attacks" />
           <p className="muted">What strangers try on your honeypot: a fake computer that exists only to be attacked, far away from your home.</p>
         </div>
         {(count > 0 || both) && (
@@ -126,7 +126,7 @@ function Summary({ summary, source, window, now, onPick }: {
         <Figure name="Attackers" value={summary.attackers} note="different addresses" />
         <Figure name="Actions recorded" value={summary.events} note={`in the last ${WINDOW_TEXT[window]}`} />
         <Figure name="Passwords tried" value={summary.loginsTried} note="most by programs" />
-        <Figure name="Got in" value={summary.loginsSucceeded} note="only to the fake computer" />
+        <Figure name="Got in" value={summary.loginsSucceeded} note="only to the fake computer" bad={summary.loginsSucceeded > 0} />
       </section>
       <section>
         <h2>When they came</h2>
@@ -162,8 +162,8 @@ function Summary({ summary, source, window, now, onPick }: {
   );
 }
 
-const Figure = ({ name, value, note }: { name: string; value: number; note: string }) => (
-  <div className="figure"><span>{name}</span><strong>{value.toLocaleString('en')}</strong><small>{note}</small></div>
+const Figure = ({ name, value, note, bad }: { name: string; value: number; note: string; bad?: boolean }) => (
+  <div className={bad ? 'figure figure-bad' : 'figure'}><span>{name}</span><strong>{value.toLocaleString('en')}</strong><small>{note}</small></div>
 );
 
 function Top({ title, note, values, code }: { title: string; note?: string; values: ValueCount[]; code?: boolean }) {

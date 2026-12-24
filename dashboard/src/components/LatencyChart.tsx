@@ -84,7 +84,10 @@ export function LatencyChart({ series }: { series: LatencySeries }) {
             return segment.length === 1 ? (
               <circle key={segment[0]?.at} className="dot" cx={coordinates[0]?.split(',')[0]} cy={coordinates[0]?.split(',')[1]} r={3} />
             ) : (
-              <polyline key={segment[0]?.at} className="line" points={coordinates.join(' ')} />
+              <g key={segment[0]?.at}>
+                <polygon className="line-area" points={`${coordinates[0]?.split(',')[0]},${base} ${coordinates.join(' ')} ${coordinates.at(-1)?.split(',')[0]},${base}`} />
+                <polyline className="line" points={coordinates.join(' ')} />
+              </g>
             );
           })}
           {active !== null && (

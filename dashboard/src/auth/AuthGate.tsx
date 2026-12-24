@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { hasAuthParams, useAuth } from 'react-oidc-context';
 import { Logo } from '../components/Logo';
+import { WatchScene } from '../components/WatchScene';
 
 const RESUME_KEY = 'straja.resume';
 
@@ -42,9 +43,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const sessionEnded = auth.error && /login_required|Login required/.test(auth.error.message);
   return (
     <main className="gate">
-      <div className="gate-art" aria-hidden="true">
-        <Logo />
-      </div>
+      <div className="gate-art hero-up"><WatchScene tone="up" tall /></div>
       <div className="gate-body">
         <h1>Straja</h1>
         <p>Keeps watch over your network, and tells you when something goes wrong.</p>

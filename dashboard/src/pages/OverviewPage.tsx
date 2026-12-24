@@ -5,6 +5,7 @@ import { SEVERITIES, type AssetStatus, type OverallStatus } from '../api/types';
 import { useSession } from '../auth/session';
 import { AssetIcon } from '../components/AssetIcon';
 import { IncidentList } from '../components/IncidentList';
+import { WatchScene } from '../components/WatchScene';
 import { Ago, LoadError, Skeleton, StatusBadge } from '../components/ui';
 import { label, plural } from '../lib/format';
 import { greeting, problem } from '../lib/words';
@@ -52,7 +53,8 @@ export function OverviewPage() {
   return (
     <>
       <section className={`hero hero-${tone}`}>
-        <div>
+        <WatchScene tone={tone} />
+        <div className="hero-text">
           <p>{greeting(new Date(now).getHours())}, {username}</p>
           <h1>{text}</h1>
           <p>
@@ -60,12 +62,12 @@ export function OverviewPage() {
             <Ago at={new Date(statuses.dataUpdatedAt).toISOString()} now={now} />
             {paused > 0 && `. ${plural(paused, 'device')} paused.`}
           </p>
+          <dl className="tally">
+            {ORDER.toReversed().filter((status) => count[status] > 0).map((status) => (
+              <div key={status}><dd>{count[status]}</dd><dt>{label(status)}</dt></div>
+            ))}
+          </dl>
         </div>
-        <dl className="tally">
-          {ORDER.toReversed().filter((status) => count[status] > 0).map((status) => (
-            <div key={status}><dd>{count[status]}</dd><dt>{label(status)}</dt></div>
-          ))}
-        </dl>
       </section>
 
       {attention.length > 0 && (

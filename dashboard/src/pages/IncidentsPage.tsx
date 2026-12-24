@@ -2,7 +2,7 @@ import { useSearchParams } from 'react-router';
 import { useIncidents } from '../api/hooks';
 import { INCIDENT_STATUSES, SEVERITIES, type IncidentStatus, type Severity } from '../api/types';
 import { IncidentList } from '../components/IncidentList';
-import { Empty, LoadError, Segmented, Skeleton } from '../components/ui';
+import { Empty, LoadError, PageTitle, Segmented, Skeleton } from '../components/ui';
 import { label, plural } from '../lib/format';
 import { useNow } from '../lib/useNow';
 
@@ -28,7 +28,7 @@ export function IncidentsPage() {
 
   return (
     <>
-      <header className="page-head"><h1>Incidents</h1></header>
+      <header className="page-head"><PageTitle area="incidents" /></header>
       <div className="filters">
         <Segmented legend="Filter by status" value={status} onChange={(value) => show({ status: value })}
           options={STATUSES.map((value) => ({ value, label: value === 'ALL' ? 'All' : label(value) }))} />

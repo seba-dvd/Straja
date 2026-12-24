@@ -2,8 +2,15 @@ import { CircleAlert, CircleCheck, CircleDashed, CircleX, X } from 'lucide-react
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import type { IncidentStatus, OverallStatus, Severity } from '../api/types';
 import { ago, dateTime, label } from '../lib/format';
+import { AREAS, type Area } from './areas';
 
 const STATUS_ICON = { UP: CircleCheck, DEGRADED: CircleAlert, DOWN: CircleX, UNKNOWN: CircleDashed };
+
+/** The title of a main page, with the icon and color it has in the menu. */
+export function PageTitle({ area }: { area: Area }) {
+  const { name, icon: Icon } = AREAS[area];
+  return <div className="page-title"><span className="area-icon"><Icon aria-hidden="true" /></span><h1>{name}</h1></div>;
+}
 
 export function StatusBadge({ status }: { status: OverallStatus }) {
   const Icon = STATUS_ICON[status];
