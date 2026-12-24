@@ -10,6 +10,9 @@
   "failureFactor": 10,
   "accessTokenLifespan": 300,
   "ssoSessionIdleTimeout": 1800,
+  "attributes": {
+    "frontendUrl": "${STRAJA_URL}/auth"
+  },
   "roles": {
     "realm": [
       {
@@ -79,17 +82,16 @@
       "serviceAccountsEnabled": false,
       "protocol": "openid-connect",
       "redirectUris": [
+        "${STRAJA_URL}/*",
         "http://localhost:8080/*",
-        "http://localhost:5173/*",
         "https://oauth.pstmn.io/v1/callback"
       ],
       "webOrigins": [
-        "http://localhost:8080",
-        "http://localhost:5173"
+        "http://localhost:8080"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:8080/*##http://localhost:5173/*"
+        "post.logout.redirect.uris": "${STRAJA_URL}/*##http://localhost:8080/*"
       },
       "protocolMappers": [
         {

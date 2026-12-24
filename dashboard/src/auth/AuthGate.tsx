@@ -1,7 +1,8 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { hasAuthParams, useAuth } from 'react-oidc-context';
 import { Logo } from '../components/Logo';
 import { WatchScene } from '../components/WatchScene';
+import { ownAddress } from './oidc';
 
 const RESUME_KEY = 'straja.resume';
 
@@ -10,9 +11,26 @@ function returnTo() {
   return { returnTo: window.location.pathname + window.location.search };
 }
 
+/** Signing in works at one address only. A page opened at another one goes there; true when the setting is unusable. */
+function useWrongAddress() {
+  const [wrong, setWrong] = useState(false);
+  useEffect(() => {
+    ownAddress().then(
+      (address) => {
+        if (address === null) setWrong(true);
+        // Joined as text: resolving a path like //other.site against the address would leave it.
+        else if (address !== window.location.origin) window.location.replace(address + returnTo().returnTo);
+      },
+      () => undefined, // Keycloak is still starting. Signing in says so.
+    );
+  }, []);
+  return wrong;
+}
+
 /** Shows the app only to a signed-in user; after a reload it resumes the Keycloak session without a click. */
 export function AuthGate({ children }: { children: ReactNode }) {
   const auth = useAuth();
+  const wrongAddress = useWrongAddress();
   const signedIn = auth.isAuthenticated;
   const canResume =
     !signedIn && !auth.isLoading && !auth.activeNavigator && !auth.error && !hasAuthParams() &&
@@ -47,7 +65,14 @@ export function AuthGate({ children }: { children: ReactNode }) {
       <div className="gate-body">
         <h1>Straja</h1>
         <p>Keeps watch over your network, and tells you when something goes wrong.</p>
-        {auth.error && (
+        {wrongAddress && (
+          <p className="notice notice-down" role="alert">
+            The address of Straja is not set correctly. In <code>.env</code>, <code>STRAJA_URL</code> must look like{' '}
+            <code>https://straja.example.ts.net</code>, in small letters and without a slash at the end. Then start
+            Straja again.
+          </p>
+        )}
+        {auth.error && !wrongAddress && (
           <p className="notice notice-down" role="alert">
             {sessionEnded
               ? 'Your session ended. Sign in again to continue.'

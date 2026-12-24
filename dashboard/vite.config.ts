@@ -6,10 +6,14 @@ export default defineConfig({
   // The /assets page needs that path for itself. Inlined assets would become data: URLs, which the Content-Security-Policy in nginx.conf does not allow.
   build: { assetsDir: 'static', assetsInlineLimit: 0 },
   server: {
-    // Keycloak only accepts this origin, so fail instead of moving to another port.
+    // The default STRAJA_URL. Keycloak accepts only that address, so fail instead of moving to another port.
     port: 5173,
     strictPort: true,
-    proxy: { '/api': 'http://localhost:8080' },
+    // The same paths as in nginx.conf.
+    proxy: {
+      '/api': 'http://localhost:8080',
+      '/auth': { target: 'http://localhost:8180', rewrite: (path) => path.replace(/^\/auth/, '') },
+    },
   },
   test: {
     environment: 'jsdom',

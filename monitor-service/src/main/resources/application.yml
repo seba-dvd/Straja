@@ -41,7 +41,7 @@ spring:
 
 straja:
   security:
-    issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/straja}
+    issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:5173/auth/realms/straja}
     jwk-set-uri: ${KEYCLOAK_JWKS_URI:http://localhost:8180/realms/straja/protocol/openid-connect/certs}
     audience: straja-api
   monitor:

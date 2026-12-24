@@ -1,7 +1,9 @@
 name: straja
 
-# The whole platform. Only the gateway (8080) and Keycloak (8180) publish ports, both on loopback;
+# The whole platform. Only the dashboard (5173), the gateway (8080) and Keycloak (8180) publish ports, all on loopback;
 # MySQL, Redis and the services are reachable only on the internal Docker network.
+#
+# STRAJA_URL is the one address people open (ADR 0012): the dashboard, /api and /auth. Without a slash at the end.
 #
 # Usage (from the repo root):
 #   docker compose -f infra/docker-compose.yml -f infra/docker-compose.demo.yml --env-file .env up -d --build
@@ -9,6 +11,9 @@ name: straja
 x-java-build: &java-build
   context: ..
   dockerfile: Dockerfile
+
+# The issuer in every token. Each service accepts this one and no other.
+x-issuer: &issuer ${STRAJA_URL:-http://localhost:5173}/auth/realms/straja
 
 services:
   mysql:
@@ -52,11 +57,12 @@ services:
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: kcadmin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set in .env}
-      # Tokens always carry the public issuer; services reach Keycloak internally (ADR 0002).
+      # Only the admin page uses this address. People sign in at STRAJA_URL/auth, which the realm sets (ADR 0012).
       KC_HOSTNAME: http://localhost:8180
-      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_PROXY_HEADERS: xforwarded
       KC_HEALTH_ENABLED: "true"
       # Substituted into the realm import (${...} placeholders)
+      STRAJA_URL: ${STRAJA_URL:-http://localhost:5173}
       MONITOR_CLIENT_SECRET: ${MONITOR_CLIENT_SECRET:?set in .env}
       # Optional. While one is not set its client gets a secret that nobody else knows, so it cannot be used.
       INCIDENT_CLIENT_SECRET: ${INCIDENT_CLIENT_SECRET:-not-set-${KEYCLOAK_ADMIN_PASSWORD}}
@@ -90,7 +96,7 @@ services:
       DB_HOST: mysql
       MONITOR_DB_PASSWORD: ${MONITOR_DB_PASSWORD}
       # Tokens carry the public issuer; keys and tokens are fetched over the internal network (ADR 0002).
-      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/straja
+      KEYCLOAK_ISSUER_URI: *issuer
       KEYCLOAK_JWKS_URI: http://keycloak:8080/realms/straja/protocol/openid-connect/certs
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
       KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/straja/protocol/openid-connect/token
@@ -126,7 +132,7 @@ services:
       DB_HOST: mysql
       INCIDENT_DB_PASSWORD: ${INCIDENT_DB_PASSWORD}
       # Tokens carry the public issuer; keys and tokens are fetched over the internal network (ADR 0002).
-      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/straja
+      KEYCLOAK_ISSUER_URI: *issuer
       KEYCLOAK_JWKS_URI: http://keycloak:8080/realms/straja/protocol/openid-connect/certs
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
       KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/straja/protocol/openid-connect/token
@@ -176,7 +182,7 @@ services:
       MAXMIND_ACCOUNT_ID: ${MAXMIND_ACCOUNT_ID:-}
       MAXMIND_LICENSE_KEY: ${MAXMIND_LICENSE_KEY:-}
       # Tokens carry the public issuer; keys and tokens are fetched over the internal network (ADR 0002).
-      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/straja
+      KEYCLOAK_ISSUER_URI: *issuer
       KEYCLOAK_JWKS_URI: http://keycloak:8080/realms/straja/protocol/openid-connect/certs
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
     healthcheck:
@@ -212,7 +218,7 @@ services:
       INCIDENT_SERVICE_URL: http://incident-service:8083
       INTEL_SERVICE_URL: http://intel-service:8082
       # Tokens carry the public issuer; keys and tokens are fetched over the internal network (ADR 0002).
-      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/straja
+      KEYCLOAK_ISSUER_URI: *issuer
       KEYCLOAK_JWKS_URI: http://keycloak:8080/realms/straja/protocol/openid-connect/certs
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
       GATEWAY_RATE_LIMIT_PER_SECOND: ${GATEWAY_RATE_LIMIT_PER_SECOND:-20}

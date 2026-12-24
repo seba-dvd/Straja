@@ -1,6 +1,6 @@
 # ADR 0002: Keycloak issuer vs. internal URL
 
-- **Status:** accepted
+- **Status:** accepted; the public address changed in [ADR 0012](0012-one-public-address.md)
 - **Date:** 2026-11-13
 
 ## Context

@@ -6,113 +6,23 @@
   3. Start it again: the incident auto-resolves and the audit log shows the whole history.
   Plus negative security checks through the gateway.
 
-Standard library only. Reads DEV_ANALYST_PASSWORD from .env and never prints it.
+Standard library only. Reads STRAJA_URL and DEV_ANALYST_PASSWORD from .env and never prints the password.
 Usage (repo root, stack started):  python scripts/dod-phase1.py
 """
-import base64
-import hashlib
-import http.cookiejar
-import html
 import json
 import os
-import re
-import secrets
 import subprocess
-import sys
 import time
 import urllib.error
-import urllib.parse
 import urllib.request
 
+from straja_browser import Browser, claims, fail, ok, read_setting, step
+
 GATEWAY = os.environ.get("GATEWAY", "http://localhost:8080")
-KEYCLOAK = os.environ.get("KEYCLOAK", "http://localhost:8180")
-OIDC = KEYCLOAK + "/realms/straja/protocol/openid-connect"
-CLIENT_ID = "straja-web"
 REDIRECT_URI = GATEWAY + "/swagger-ui/oauth2-redirect.html"
 USERNAME = os.environ.get("DOD_USER", "analyst")
 TIMEOUT_DOWN = int(os.environ.get("TIMEOUT_DOWN", "90"))
 TIMEOUT_UP = int(os.environ.get("TIMEOUT_UP", "90"))
-
-
-def step(text):
-    print(f"\n\033[1m== {text}\033[0m", flush=True)
-
-
-def ok(text):
-    print(f"   \033[32mOK\033[0m {text}", flush=True)
-
-
-def fail(text):
-    print(f"   \033[31mFAIL\033[0m {text}", flush=True)
-    sys.exit(1)
-
-
-def read_env(name):
-    try:
-        with open(".env", encoding="utf-8") as env:
-            for line in env:
-                if line.startswith(name + "="):
-                    return line.split("=", 1)[1].strip()
-    except FileNotFoundError:
-        fail("run from the repo root (.env not found)")
-    fail(f"{name} missing in .env")
-
-
-class LoopbackSecureCookiePolicy(http.cookiejar.DefaultCookiePolicy):
-    """Like a browser: 'Secure' cookies may travel over plain HTTP to localhost (a secure context), nowhere else."""
-
-    def return_ok_secure(self, cookie, request):
-        host = urllib.parse.urlparse(request.get_full_url()).hostname
-        return host in ("localhost", "127.0.0.1", "::1") or super().return_ok_secure(cookie, request)
-
-
-class NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        return None
-
-
-def login():
-    """Authorization code + PKCE (S256), exactly what Swagger UI and Postman do, driven over HTTP."""
-    password = read_env("DEV_ANALYST_PASSWORD")
-    verifier = secrets.token_urlsafe(48)[:64]
-    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
-    state = secrets.token_hex(16)
-    jar = http.cookiejar.CookieJar(policy=LoopbackSecureCookiePolicy())
-    browser = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
-    no_redirect = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar), NoRedirect)
-
-    query = urllib.parse.urlencode({
-        "client_id": CLIENT_ID, "redirect_uri": REDIRECT_URI, "response_type": "code", "scope": "openid",
-        "state": state, "code_challenge": challenge, "code_challenge_method": "S256"})
-    page = browser.open(f"{OIDC}/auth?{query}").read().decode()
-    match = re.search(r'action="([^"]+)"', page)
-    if not match:
-        fail("Keycloak login form not found")
-    action = html.unescape(match.group(1))
-    form = urllib.parse.urlencode({"username": USERNAME, "password": password, "credentialId": ""}).encode()
-    try:
-        no_redirect.open(action, data=form)
-        fail("login failed (Keycloak did not redirect back)")
-    except urllib.error.HTTPError as redirect:
-        if redirect.code not in (302, 303):
-            fail(f"login failed (HTTP {redirect.code})")
-        location = redirect.headers.get("Location", "")
-    params = urllib.parse.parse_qs(urllib.parse.urlparse(location).query)
-    if params.get("state", [""])[0] != state:
-        fail("state mismatch")
-    code = params.get("code", [""])[0]
-    if not code:
-        fail("login failed (no authorization code)")
-    token_request = urllib.parse.urlencode({
-        "grant_type": "authorization_code", "client_id": CLIENT_ID, "code": code,
-        "redirect_uri": REDIRECT_URI, "code_verifier": verifier}).encode()
-    tokens = json.load(urllib.request.urlopen(f"{OIDC}/token", data=token_request))
-    return tokens["access_token"]
-
-
-def claims(token):
-    payload = token.split(".")[1]
-    return json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
 
 
 def call(method, path, token=None, body=None):
@@ -150,7 +60,8 @@ def wait_for(predicate, timeout, interval=3):
 
 def main():
     step(f"1. Log in as {USERNAME} (authorization code + PKCE)")
-    token = login()
+    address = read_setting("STRAJA_URL", default="http://localhost:5173")
+    token = Browser(address, REDIRECT_URI).sign_in(USERNAME, read_setting("DEV_ANALYST_PASSWORD"))["access_token"]
     ok(f"access token, roles {claims(token)['realm_access']['roles']}")
 
     def api(method, path, body=None):

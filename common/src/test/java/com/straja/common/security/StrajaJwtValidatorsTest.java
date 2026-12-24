@@ -11,7 +11,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 
 class StrajaJwtValidatorsTest {
 
-    private static final String ISSUER = "http://localhost:8180/realms/straja";
+    private static final String ISSUER = "http://localhost:5173/auth/realms/straja";
 
     private final OAuth2TokenValidator<Jwt> validator = StrajaJwtValidators.create(
             new StrajaSecurityProperties(ISSUER, "http://keycloak:8080/realms/straja/protocol/openid-connect/certs", "straja-api"));

@@ -48,7 +48,7 @@ tailscale serve --bg --https=8443 --set-path=/api/ingest/events http://127.0.0.1
 ```
 
 ```powershell
-tailscale serve --bg --https=8444 --set-path=/realms/straja/protocol/openid-connect/token http://127.0.0.1:8180/realms/straja/protocol/openid-connect/token
+tailscale serve --bg --https=8444 --set-path=/realms/straja/protocol/openid-connect/token http://127.0.0.1:5173/auth/realms/straja/protocol/openid-connect/token
 ```
 
 ## 3. On the server
