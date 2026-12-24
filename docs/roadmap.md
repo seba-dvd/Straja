@@ -92,7 +92,7 @@ Each phase ends in a working, demoable state. **Never start the next phase befor
 
 ### Phase 3 — Detection rules + automated response
 - **Suricata** as the network detection source; a Python shipper forwards its `eve.json` alerts (ADR 0007).
-- **Rules engine** in incident-service:
+- **Rules engine** in incident-service (detection was built early, with Phase 2: ADR 0010; `block` actions are open):
   - YAML rules in `rules/`, loaded at startup and hot-reloadable.
   - Two rule types: single-event match, and threshold (count ≥ N grouped by a field within a time window).
   - Each rule has: `id`, `title`, `mitre` (e.g. `T1110`), `severity`, `condition`, `actions[enrich|notify|block]`.

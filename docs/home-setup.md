@@ -41,6 +41,9 @@ answer nothing at all.
 Unplug a device you added. After about a minute and a half it turns red and an incident opens. Plug it back in, and the
 incident closes by itself.
 
+To see an attack without any risk, open **Attacks** and click **Play a practice attack**. Remove it with one click when
+you are done.
+
 ## If something looks wrong
 
 - **"Straja is not allowed to check..."**: the address is missing from `.env`, or Straja was not started again.
@@ -53,3 +56,4 @@ incident closes by itself.
 - **Messages on your phone**: create a Telegram bot with @BotFather, then set `TELEGRAM_BOT_TOKEN` and
   `TELEGRAM_CHAT_ID` in `.env`.
 - **IP lookup**: the IP lookup page lists the free accounts and the names of their keys.
+- **A real honeypot**: it needs a rented server, see [honeypot-setup.md](honeypot-setup.md).

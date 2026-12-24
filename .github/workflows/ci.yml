@@ -56,10 +56,26 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  shipper:
+    name: Honeypot shipper
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: agents/honeypot-shipper
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install pytest mypy
+      - run: python -m pytest
+      - run: python -m mypy
+
   images:
     name: Docker images
     runs-on: ubuntu-latest
-    needs: [build, dashboard]
+    needs: [build, dashboard, shipper]
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -69,4 +85,5 @@ jobs:
             docker build --build-arg MODULE=$module -t straja/$module:ci .
           done
           docker build -t straja/dashboard:ci dashboard
+          docker build -t straja/honeypot-shipper:ci agents/honeypot-shipper
       # TODO(phase5): Trivy scan, SBOM, OWASP Dependency-Check, ZAP baseline, push images.

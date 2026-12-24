@@ -3,16 +3,18 @@
 *Straja* (Romanian: "the guard / the watch") is a self-hosted mini-SOC: network monitoring, threat intelligence,
 a honeypot and automated response, built as Spring Boot microservices.
 
-**Status: Phase 1 done** (monitoring + incidents) with a web dashboard; Phase 2 started (IP reputation). See [docs/architecture.md](docs/architecture.md) and the
+**Status: Phase 1 done** (monitoring + incidents) with a web dashboard; Phase 2 in progress:
+IP reputation, attack events and detection rules work; the real honeypot server is still missing. See [docs/architecture.md](docs/architecture.md) and the
 decision records in [docs/adr/](docs/adr/).
 
 | Service | What it does |
 |---|---|
 | gateway | Single entry (8080): routing, JWT validation, role checks, Redis rate limiting, Swagger UI |
-| monitor-service | Assets and TCP/HTTP/TLS checks on virtual threads, results, status, uptime, DOWN/RECOVERED signals |
-| incident-service | Incidents with dedup and lifecycle, audit log, Telegram alerts |
+| monitor-service | Assets and ping/TCP/HTTP/TLS checks on virtual threads, results, status, uptime, DOWN/RECOVERED signals |
+| incident-service | Incidents with dedup and lifecycle, audit log, Telegram alerts, attack events, detection rules (MITRE ATT&CK) |
 | intel-service | IP reputation from AbuseIPDB, VirusTotal and GeoLite, one explained risk score, Redis cache |
-| dashboard | React app (5173): devices, response times, incident response, IP lookup, live updates |
+| dashboard | React app (5173): devices, response times, incident response, attacks, IP lookup, live updates |
+| honeypot-shipper | Python agent next to the Cowrie honeypot on a cloud server; sends its events to Straja |
 
 Stack: Java 21, Spring Boot 4.1, Spring Cloud 2025.1, Keycloak 26, MySQL 8.4, Redis 8, Resilience4j,
 React 19, TypeScript, Testcontainers, WireMock, Docker Compose, GitHub Actions.
@@ -40,6 +42,10 @@ On Windows, `start-straja.cmd` and `stop-straja.cmd` do this with a double-click
   in `.env` (all free). A source without a key is skipped. Uses GeoLite Data created by MaxMind,
   available from <https://www.maxmind.com>.
 
+- Honeypot: follow [docs/honeypot-setup.md](docs/honeypot-setup.md). To see it work without one, open **Attacks** and
+  click **Play a practice attack**.
+- Detection rules: one YAML file each in [rules/](rules/), picked up within 30 seconds.
+
 ## Demo (Phase 1 Definition of Done)
 
 ```bash
@@ -66,6 +72,7 @@ cd dashboard && npm ci && npm run dev
 ```bash
 ./mvnw verify
 cd dashboard && npm run lint && npm test && npm run build
+cd agents/honeypot-shipper && python -m pytest && python -m mypy   # needs: pip install pytest mypy
 ```
 
 Unit tests plus integration tests with Testcontainers (MySQL, Redis) and WireMock (Keycloak, Telegram,
