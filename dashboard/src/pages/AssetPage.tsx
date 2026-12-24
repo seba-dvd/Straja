@@ -117,7 +117,7 @@ function AssetDetail({ id }: { id: number }) {
       {open === 'remove' && (
         <ConfirmRemove
           title={`Delete ${name}?`}
-          text="Its checks and all their results are deleted too. Its incidents stay in the history. This cannot be undone."
+          text="Its checks and all their results are deleted too. An open incident is closed, and its incidents stay in the history. This cannot be undone."
           path={`/api/assets/${id}`}
           onClose={close}
           onRemoved={() => {

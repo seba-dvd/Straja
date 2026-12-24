@@ -25,6 +25,7 @@ import org.springframework.stereotype.Service;
  *   <li>an asset with a check at its failure threshold, not yet signaled: DOWN</li>
  *   <li>still DOWN after the repeat interval: DOWN again (incident-service deduplicates it)</li>
  *   <li>signaled DOWN but no failing check any more (or monitoring disabled): RECOVERED</li>
+ *   <li>asset deleted: RECOVERED, whatever was signaled last (ignored when there is no open incident)</li>
  * </ul>
  * The stored state changes only after a successful delivery, so a failed send is simply retried on the
  * next run. Deliveries are therefore at-least-once; duplicates are harmless on the receiving side.
@@ -38,17 +39,19 @@ public class SignalReconciler {
     private final CheckResultRepository results;
     private final AssetRepository assets;
     private final AssetSignalStateRepository states;
+    private final DeletedAssetRepository deletedAssets;
     private final IncidentSignalClient client;
     private final SignalProperties properties;
     private final Clock clock;
 
     public SignalReconciler(CheckRepository checks, CheckResultRepository results, AssetRepository assets,
-                            AssetSignalStateRepository states, IncidentSignalClient client,
-                            SignalProperties properties, Clock clock) {
+                            AssetSignalStateRepository states, DeletedAssetRepository deletedAssets,
+                            IncidentSignalClient client, SignalProperties properties, Clock clock) {
         this.checks = checks;
         this.results = results;
         this.assets = assets;
         this.states = states;
+        this.deletedAssets = deletedAssets;
         this.client = client;
         this.properties = properties;
         this.clock = clock;
@@ -74,21 +77,36 @@ public class SignalReconciler {
                 .filter(assetId -> !failingByAsset.containsKey(assetId))
                 .forEach(assetId -> assets.findById(assetId).ifPresent(asset -> deliver(asset,
                         recovered(asset, now), AssetSignalState.Status.UP, now)));
+
+        deletedAssets.findAll().forEach(deleted -> {
+            if (send(new SignalPayload(deleted.getAssetId(), deleted.getName(), SignalPayload.Type.RECOVERED, null,
+                    "The device was deleted", now))) {
+                deletedAssets.delete(deleted);
+            }
+        });
     }
 
     private void deliver(Asset asset, SignalPayload signal, AssetSignalState.Status newStatus, Instant now) {
-        try {
-            client.send(signal);
-        } catch (SignalDeliveryException e) {
-            log.warn("Signal {} for asset {} '{}' not delivered, will retry: {}", signal.type(), asset.getId(),
-                    asset.getName(), e.getMessage());
+        if (!send(signal)) {
             return;
         }
         AssetSignalState state = states.findById(asset.getId())
                 .orElseGet(() -> new AssetSignalState(asset.getId(), newStatus, now));
         state.mark(newStatus, now);
         states.save(state);
-        log.info("Signaled {} for asset {} '{}': {}", signal.type(), asset.getId(), asset.getName(), signal.message());
+    }
+
+    private boolean send(SignalPayload signal) {
+        try {
+            client.send(signal);
+        } catch (SignalDeliveryException e) {
+            log.warn("Signal {} for asset {} '{}' not delivered, will retry: {}", signal.type(), signal.assetId(),
+                    signal.assetName(), e.getMessage());
+            return false;
+        }
+        log.info("Signaled {} for asset {} '{}': {}", signal.type(), signal.assetId(), signal.assetName(),
+                signal.message());
+        return true;
     }
 
     private SignalPayload down(Asset asset, List<Check> failing, Instant now) {

@@ -9,6 +9,8 @@ import com.straja.common.security.ActorResolver;
 import com.straja.monitor.api.dto.AssetRequest;
 import com.straja.monitor.domain.Asset;
 import com.straja.monitor.repository.AssetRepository;
+import com.straja.monitor.signal.DeletedAsset;
+import com.straja.monitor.signal.DeletedAssetRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -22,11 +24,14 @@ public class AssetService {
     private static final Logger log = LoggerFactory.getLogger(AssetService.class);
 
     private final AssetRepository assets;
+    private final DeletedAssetRepository deletedAssets;
     private final TargetAllowlist allowlist;
     private final Clock clock;
 
-    public AssetService(AssetRepository assets, TargetAllowlist allowlist, Clock clock) {
+    public AssetService(AssetRepository assets, DeletedAssetRepository deletedAssets, TargetAllowlist allowlist,
+                        Clock clock) {
         this.assets = assets;
+        this.deletedAssets = deletedAssets;
         this.allowlist = allowlist;
         this.clock = clock;
     }
@@ -71,8 +76,9 @@ public class AssetService {
     public void delete(Long id) {
         Asset asset = get(id);
         // Checks, results and signal state are removed by ON DELETE CASCADE.
-        // TODO(phase4): close any open incident for a deleted asset (needs a dedicated signal type).
         assets.delete(asset);
+        // The reconciler tells incident-service, which closes an incident that is still open.
+        deletedAssets.save(new DeletedAsset(id, asset.getName(), clock.instant()));
         log.info("Asset {} '{}' deleted by {}", id, asset.getName(), ActorResolver.currentActor());
     }
 
