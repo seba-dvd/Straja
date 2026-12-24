@@ -66,6 +66,13 @@ public class Incident {
     @Column(name = "mitre_technique", length = 16)
     private String mitreTechnique;
 
+    /** The attacker, for incidents opened by a detection rule. */
+    @Column(name = "src_ip", length = 45, updatable = false)
+    private String srcIp;
+
+    @Column(name = "rule_id", length = 64, updatable = false)
+    private String ruleId;
+
     @Column(name = "occurrence_count", nullable = false)
     private int occurrenceCount;
 
@@ -107,6 +114,20 @@ public class Incident {
                                 Severity severity, String title, String mitreTechnique, Instant now) {
         return new Incident(assetId, assetName, source, type, severity, title, dedupKey(assetId, type),
                 mitreTechnique, now);
+    }
+
+    /** Opened by a detection rule about one attacking address. */
+    public static Incident openAttack(IncidentSource source, String ruleId, String srcIp, Severity severity,
+                                      String title, String mitreTechnique, Instant now) {
+        Incident incident = new Incident(null, null, source, IncidentType.ATTACK, severity, title,
+                attackDedupKey(ruleId, source, srcIp), mitreTechnique, now);
+        incident.srcIp = srcIp;
+        incident.ruleId = ruleId;
+        return incident;
+    }
+
+    public static String attackDedupKey(String ruleId, IncidentSource source, String srcIp) {
+        return ruleId + ":" + source + ":" + srcIp;
     }
 
     public static String dedupKey(Long assetId, IncidentType type) {
@@ -185,6 +206,14 @@ public class Incident {
 
     public String getMitreTechnique() {
         return mitreTechnique;
+    }
+
+    public String getSrcIp() {
+        return srcIp;
+    }
+
+    public String getRuleId() {
+        return ruleId;
     }
 
     public int getOccurrenceCount() {

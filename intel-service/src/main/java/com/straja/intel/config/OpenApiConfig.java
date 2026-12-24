@@ -14,7 +14,7 @@ import org.springframework.context.annotation.Configuration;
 @Configuration(proxyBeanMethods = false)
 @OpenAPIDefinition(
         info = @Info(title = "Straja intel-service", version = "v1",
-                description = "Threat intelligence. Phase 1 ships a secured skeleton; lookups arrive in Phase 2."),
+                description = "Threat intelligence: IP reputation with an explainable risk score"),
         servers = @Server(url = "/", description = "Through the gateway"),
         security = {@SecurityRequirement(name = "keycloak"), @SecurityRequirement(name = "bearer-jwt")})
 // Swagger UI "Authorize": log in at Keycloak (authorization code + PKCE), or paste an access token.

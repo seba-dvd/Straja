@@ -7,6 +7,7 @@ import com.straja.incident.api.dto.IncidentEventResponse;
 import com.straja.incident.api.dto.IncidentResponse;
 import com.straja.incident.api.dto.TransitionRequest;
 import com.straja.incident.domain.IncidentStatus;
+import com.straja.incident.domain.IncidentType;
 import com.straja.incident.domain.Severity;
 import com.straja.incident.service.IncidentService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -44,9 +45,10 @@ public class IncidentController {
     public PageResponse<IncidentResponse> list(
             @RequestParam(required = false) IncidentStatus status,
             @RequestParam(required = false) Severity severity,
+            @RequestParam(required = false) IncidentType type,
             @RequestParam(required = false) Long assetId,
             @ParameterObject @PageableDefault(size = 20, sort = "openedAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return PageResponse.of(incidentService.search(status, severity, assetId, pageable), IncidentResponse::from);
+        return PageResponse.of(incidentService.search(status, severity, type, assetId, pageable), IncidentResponse::from);
     }
 
     @GetMapping("/{id}")

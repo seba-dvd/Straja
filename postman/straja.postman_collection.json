@@ -580,7 +580,7 @@
       "name": "Intel",
       "item": [
         {
-          "name": "Status (Phase 2 placeholder)",
+          "name": "Which providers have a key",
           "request": {
             "method": "GET",
             "header": [],
@@ -593,6 +593,158 @@
                 "api",
                 "intel",
                 "status"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Look up an IP address (ANALYST)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/intel/ip/8.8.8.8",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "intel",
+                "ip",
+                "8.8.8.8"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Past lookups",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/intel/lookups",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "intel",
+                "lookups"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Attacks",
+      "item": [
+        {
+          "name": "Play a practice attack",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/attacks/practice",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "attacks",
+                "practice"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Status and rules",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/attacks/status",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "attacks",
+                "status"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/attacks/summary?source=SIMULATION&window=24h",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "attacks",
+                "summary"
+              ],
+              "query": [
+                {
+                  "key": "source",
+                  "value": "SIMULATION"
+                },
+                {
+                  "key": "window",
+                  "value": "24h"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Events of one attacker",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/attacks/events?source=SIMULATION&ip=203.0.113.24",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "attacks",
+                "events"
+              ],
+              "query": [
+                {
+                  "key": "source",
+                  "value": "SIMULATION"
+                },
+                {
+                  "key": "ip",
+                  "value": "203.0.113.24"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Remove practice data",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/attacks/practice",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "attacks",
+                "practice"
               ]
             }
           }

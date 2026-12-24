@@ -14,6 +14,8 @@ of incident-service, and neither lose nor spam signals.
   and sends the difference: DOWN (repeated every `repeat-interval` while it lasts) or RECOVERED.
 - The stored state changes only after a 2xx response: at-least-once delivery without an outbox table;
   incident-service deduplicates.
+- Deleting an asset leaves a row in `deleted_assets`, in the same transaction. The reconciler sends RECOVERED for it and
+  removes the row once delivered, so its open incident is closed (added 2026-12-24).
 
 ## Consequences
 - A crash between "sent" and "stored" causes one duplicate signal, which dedup absorbs.

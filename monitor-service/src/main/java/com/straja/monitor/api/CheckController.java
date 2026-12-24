@@ -6,6 +6,8 @@ import com.straja.common.api.PageResponse;
 import com.straja.monitor.api.dto.CheckRequest;
 import com.straja.monitor.api.dto.CheckResponse;
 import com.straja.monitor.api.dto.CheckResultResponse;
+import com.straja.monitor.api.dto.LatencySeriesResponse;
+import com.straja.monitor.api.dto.UptimeWindow;
 import com.straja.monitor.service.CheckService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -68,5 +70,14 @@ public class CheckController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
             @ParameterObject @PageableDefault(size = 50, sort = "checkedAt", direction = Sort.Direction.DESC) Pageable pageable) {
         return PageResponse.of(checkService.results(id, from, to, pageable), CheckResultResponse::from);
+    }
+
+    @GetMapping("/{id}/latency")
+    @PreAuthorize("hasRole('VIEWER')")
+    @Operation(summary = "Latency of a check over time, in fixed buckets",
+            description = "window: 1h, 24h (default), 7d or 30d.")
+    public LatencySeriesResponse latency(@PathVariable Long id,
+                                         @RequestParam(defaultValue = "24h") UptimeWindow window) {
+        return checkService.latency(id, window);
     }
 }

@@ -58,6 +58,9 @@ services:
       KC_HEALTH_ENABLED: "true"
       # Substituted into the realm import (${...} placeholders)
       MONITOR_CLIENT_SECRET: ${MONITOR_CLIENT_SECRET:?set in .env}
+      # Optional. While one is not set its client gets a secret that nobody else knows, so it cannot be used.
+      INCIDENT_CLIENT_SECRET: ${INCIDENT_CLIENT_SECRET:-not-set-${KEYCLOAK_ADMIN_PASSWORD}}
+      HONEYPOT_CLIENT_SECRET: ${HONEYPOT_CLIENT_SECRET:-not-set-${KEYCLOAK_ADMIN_PASSWORD}}
       DEV_ADMIN_PASSWORD: ${DEV_ADMIN_PASSWORD:?set in .env}
       DEV_ANALYST_PASSWORD: ${DEV_ANALYST_PASSWORD:?set in .env}
       DEV_VIEWER_PASSWORD: ${DEV_VIEWER_PASSWORD:?set in .env}
@@ -126,6 +129,13 @@ services:
       KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/straja
       KEYCLOAK_JWKS_URI: http://keycloak:8080/realms/straja/protocol/openid-connect/certs
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+      KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/straja/protocol/openid-connect/token
+      INTEL_SERVICE_URL: http://intel-service:8082
+      # Both features switch themselves on when their secret is set in .env.
+      INCIDENT_CLIENT_SECRET: ${INCIDENT_CLIENT_SECRET:-}
+      ATTACK_LOOKUPS_ENABLED: ${INCIDENT_CLIENT_SECRET:+true}
+      HONEYPOT_INGEST_ENABLED: ${HONEYPOT_CLIENT_SECRET:+true}
+      RULES_DIR: /rules
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
     healthcheck:
@@ -134,6 +144,9 @@ services:
       timeout: 5s
       retries: 30
       start_period: 40s
+    volumes:
+      # Detection rules. Changes are picked up within 30 seconds, without a restart.
+      - ../rules:/rules:ro
     read_only: true
     tmpfs:
       - /tmp
@@ -150,10 +163,18 @@ services:
         MODULE: intel-service
     depends_on:
       mysql: {condition: service_healthy}
+      redis: {condition: service_healthy}
       keycloak: {condition: service_healthy}
     environment:
       DB_HOST: mysql
       INTEL_DB_PASSWORD: ${INTEL_DB_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      # Optional provider keys. A provider without a key is skipped.
+      ABUSEIPDB_API_KEY: ${ABUSEIPDB_API_KEY:-}
+      VIRUSTOTAL_API_KEY: ${VIRUSTOTAL_API_KEY:-}
+      MAXMIND_ACCOUNT_ID: ${MAXMIND_ACCOUNT_ID:-}
+      MAXMIND_LICENSE_KEY: ${MAXMIND_LICENSE_KEY:-}
       # Tokens carry the public issuer; keys and tokens are fetched over the internal network (ADR 0002).
       KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/straja
       KEYCLOAK_JWKS_URI: http://keycloak:8080/realms/straja/protocol/openid-connect/certs
@@ -213,9 +234,31 @@ services:
     restart: unless-stopped
     networks: [straja]
 
+  dashboard:
+    image: straja/dashboard:local
+    build:
+      context: ../dashboard
+    depends_on:
+      gateway: {condition: service_healthy}
+    ports:
+      - "127.0.0.1:5173:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz | grep -q ok"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    networks: [straja]
+
 volumes:
   mysql-data:
 
 networks:
   straja:
-    name: straja
+    # Follows the project name, so a second copy (docker compose -p) never joins this network.
+    name: ${COMPOSE_PROJECT_NAME}

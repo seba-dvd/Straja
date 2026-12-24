@@ -9,6 +9,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 import com.jayway.jsonpath.JsonPath;
@@ -138,6 +143,60 @@ class CheckSchedulerIT extends IntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON).content(checkJson(1)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.consecutiveFailures").value(0));
+    }
+
+    @Test
+    void statusListCoversEveryAssetWithItsOwnChecks() throws Exception {
+        long withCheck = createAsset("127.0.0.1", true);
+        long withoutCheck = createAsset("127.0.0.1", true);
+        long checkId = createHttpCheck(withCheck, 2);
+        runDue(checkId);
+
+        mvc.perform(get("/api/assets/status?size=2&sort=id,desc").with(viewer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(2))
+                .andExpect(jsonPath("$.content[0].assetId").value(withoutCheck))
+                .andExpect(jsonPath("$.content[0].overall").value("UNKNOWN"))
+                .andExpect(jsonPath("$.content[0].checks.length()").value(0))
+                .andExpect(jsonPath("$.content[1].assetId").value(withCheck))
+                .andExpect(jsonPath("$.content[1].overall").value("UP"))
+                .andExpect(jsonPath("$.content[1].criticality").value("LOW"))
+                .andExpect(jsonPath("$.content[1].checks.length()").value(1))
+                .andExpect(jsonPath("$.content[1].checks[0].checkId").value(checkId));
+        mvc.perform(get("/api/assets/status")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void latencyIsAggregatedIntoBuckets() throws Exception {
+        long checkId = createHttpCheck(createAsset("127.0.0.1", true), 2);
+        Instant bucket = Instant.now().minus(Duration.ofMinutes(30)).truncatedTo(ChronoUnit.MINUTES);
+        insertResult(checkId, "UP", 10, bucket.plusSeconds(5));
+        insertResult(checkId, "UP", 21, bucket.plusSeconds(15));
+        insertResult(checkId, "DOWN", 1500, bucket.plusSeconds(25));
+        insertResult(checkId, "DOWN", null, bucket.plusSeconds(65));
+        insertResult(checkId, "UP", 99, bucket.minus(Duration.ofHours(2)));
+
+        mvc.perform(get("/api/checks/{id}/latency?window=1h", checkId).with(viewer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bucketSeconds").value(60))
+                .andExpect(jsonPath("$.points.length()").value(2))
+                .andExpect(jsonPath("$.points[0].at").value(bucket.toString()))
+                .andExpect(jsonPath("$.points[0].avgLatencyMs").value(15.5))
+                .andExpect(jsonPath("$.points[0].maxLatencyMs").value(21))
+                .andExpect(jsonPath("$.points[0].totalResults").value(3))
+                .andExpect(jsonPath("$.points[0].downResults").value(1))
+                .andExpect(jsonPath("$.points[1].avgLatencyMs").isEmpty())
+                .andExpect(jsonPath("$.points[1].downResults").value(1));
+        mvc.perform(get("/api/checks/{id}/latency?window=1y", checkId).with(viewer()))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/checks/{id}/latency", 999_999).with(viewer()))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/checks/{id}/latency", checkId)).andExpect(status().isUnauthorized());
+    }
+
+    private void insertResult(long checkId, String status, Integer latencyMs, Instant at) {
+        jdbc.update("INSERT INTO check_results (check_id, status, latency_ms, checked_at) VALUES (?, ?, ?, ?)",
+                checkId, status, latencyMs, LocalDateTime.ofInstant(at, ZoneOffset.UTC));
     }
 
     private void runDue(long checkId) {

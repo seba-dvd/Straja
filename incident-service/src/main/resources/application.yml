@@ -22,6 +22,18 @@ spring:
           time_zone: UTC
   flyway:
     enabled: true
+  security:
+    oauth2:
+      client:
+        registration:
+          intel-service:
+            provider: keycloak
+            client-id: incident-service
+            client-secret: ${INCIDENT_CLIENT_SECRET:}
+            authorization-grant-type: client_credentials
+        provider:
+          keycloak:
+            token-uri: ${KEYCLOAK_TOKEN_URI:http://localhost:8180/realms/straja/protocol/openid-connect/token}
   data:
     web:
       pageable:
@@ -36,6 +48,12 @@ straja:
     telegram:
       bot-token: ${TELEGRAM_BOT_TOKEN:}
       chat-id: ${TELEGRAM_CHAT_ID:}
+  attacks:
+    ingest-enabled: ${HONEYPOT_INGEST_ENABLED:false}
+    rules-dir: ${RULES_DIR:../rules}
+    enrichment:
+      enabled: ${ATTACK_LOOKUPS_ENABLED:false}
+      intel-service-url: ${INTEL_SERVICE_URL:http://localhost:8082}
 
 management:
   endpoints:

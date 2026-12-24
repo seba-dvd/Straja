@@ -1,0 +1,49 @@
+# Runs on the isolated cloud VM, NEVER at home. Setup: docs/honeypot-setup.md
+name: straja-honeypot
+
+services:
+  cowrie:
+    image: cowrie/cowrie:latest
+    restart: unless-stopped
+    # Attackers reach these two ports from the internet. The real SSH of the VM must listen elsewhere.
+    ports:
+      - "22:2222"
+      - "23:2223"
+    environment:
+      COWRIE_TELNET_ENABLED: "yes"
+    volumes:
+      - cowrie-var:/cowrie/cowrie-git/var
+    networks: [bait]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    pids_limit: 200
+
+  shipper:
+    build: .
+    restart: unless-stopped
+    depends_on: [cowrie]
+    environment:
+      COWRIE_LOG: /logs/log/cowrie/cowrie.json
+      STATE_FILE: /state/position.json
+      STRAJA_URL: ${STRAJA_URL:?set in .env}
+      TOKEN_URL: ${TOKEN_URL:?set in .env}
+      CLIENT_SECRET: ${CLIENT_SECRET:?set in .env}
+    volumes:
+      # Read-only: the shipper can never change the evidence.
+      - cowrie-var:/logs:ro
+      - shipper-state:/state
+    networks: [out]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+
+# Two networks, so the honeypot cannot talk to the shipper.
+networks:
+  bait:
+  out:
+
+volumes:
+  cowrie-var:
+  shipper-state:

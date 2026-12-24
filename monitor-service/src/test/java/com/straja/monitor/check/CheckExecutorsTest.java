@@ -126,11 +126,40 @@ class CheckExecutorsTest {
                 .isEqualTo(CheckStatus.DOWN);
     }
 
+    @Test
+    void pingOfThisMachineIsUp() {
+        CheckOutcome outcome = new PingCheckExecutor().execute(LOOPBACK, check(CheckType.PING, null, null, 2000));
+
+        assertThat(outcome.status()).as(outcome.message()).isEqualTo(CheckStatus.UP);
+        assertThat(outcome.latencyMs()).isNotNull();
+    }
+
+    @Test
+    void pingNeedsARealReply() {
+        assertThat(PingCheckExecutor.evaluate("64 bytes from 192.168.1.1: seq=0 ttl=64 time=13.902 ms"))
+                .isEqualTo(CheckOutcome.up(14, "Answered ping in 14 ms"));
+        assertThat(PingCheckExecutor.evaluate("Reply from 192.168.1.1: bytes=32 time<1ms TTL=64").status())
+                .isEqualTo(CheckStatus.UP);
+        // Windows exits with 0 here, so the exit code alone would say the device is online.
+        assertThat(PingCheckExecutor.evaluate("Reply from 192.168.1.5: Destination host unreachable.").status())
+                .isEqualTo(CheckStatus.DOWN);
+        assertThat(PingCheckExecutor.evaluate("1 packets transmitted, 0 packets received, 100% packet loss").status())
+                .isEqualTo(CheckStatus.DOWN);
+    }
+
+    @Test
+    void pingCommandRoundsTheTimeoutUpToWholeSeconds() {
+        assertThat(PingCheckExecutor.command(false, "192.168.1.1", 1500))
+                .containsExactly("ping", "-c", "1", "-W", "2", "192.168.1.1");
+        assertThat(PingCheckExecutor.command(true, "192.168.1.1", 1500))
+                .containsExactly("ping", "-n", "1", "-w", "1500", "192.168.1.1");
+    }
+
     private Check http(String path, int timeoutMs) {
         return check(CheckType.HTTP, port, path, timeoutMs);
     }
 
-    private static Check check(CheckType type, int port, String path, int timeoutMs) {
+    private static Check check(CheckType type, Integer port, String path, int timeoutMs) {
         return new Check(1L, new CheckSpec(type, port, path, type == CheckType.TLS_EXPIRY, 30, timeoutMs, 3, true),
                 Instant.now());
     }

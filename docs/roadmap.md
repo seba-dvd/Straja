@@ -91,7 +91,8 @@ Each phase ends in a working, demoable state. **Never start the next phase befor
 - **Definition of done:** real honeypot events visible via the API, each enriched with country and risk score, and intel lookups cached.
 
 ### Phase 3 — Detection rules + automated response
-- **Rules engine** in incident-service:
+- **Suricata** as the network detection source; a Python shipper forwards its `eve.json` alerts (ADR 0007).
+- **Rules engine** in incident-service (detection was built early, with Phase 2: ADR 0010; `block` actions are open):
   - YAML rules in `rules/`, loaded at startup and hot-reloadable.
   - Two rule types: single-event match, and threshold (count ≥ N grouped by a field within a time window).
   - Each rule has: `id`, `title`, `mitre` (e.g. `T1110`), `severity`, `condition`, `actions[enrich|notify|block]`.
@@ -107,10 +108,8 @@ Each phase ends in a working, demoable state. **Never start the next phase befor
 - **Definition of done:** a simulated SSH brute force against the Pi creates a T1110 incident, a Telegram alert, and a block that is applied and then expires.
 
 ### Phase 4 — Dashboard + vulnerability insight
-- **React dashboard:**
-  - Keycloak login and an asset status grid with latency charts.
-  - An incident list with ack/resolve/comment, and an approval queue for response actions.
-  - An intel lookup page and a honeypot page with an attack map and top-N stats.
+- **React dashboard:** the core (login, status grid, latency, incident triage) was built early, on 2026-12-23
+  (ADR 0007). Later phases add their screens: intel lookup and honeypot attack map (2), approval queue (3).
 - **Port baseline:** the probe runs `nmap -sV` on allowlisted own assets only. A port not in the baseline creates a NEW_OPEN_PORT incident (T1046).
 - **CVE lookup:** intel-service maps detected service and version to CVEs via the NVD API (best effort, cached) and shows per-asset risk.
 - **Definition of done:** the whole demo can be run from the dashboard, with no Postman needed.

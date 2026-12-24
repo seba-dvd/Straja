@@ -41,6 +41,13 @@ class CheckServiceNormalizeTest {
     }
 
     @Test
+    void pingHasNoPort() {
+        assertThat(CheckService.normalize(request(CheckType.PING, null, null, null)).port()).isNull();
+        assertThatThrownBy(() -> CheckService.normalize(request(CheckType.PING, 80, null, null)))
+                .isInstanceOf(BusinessRuleException.class);
+    }
+
+    @Test
     void pathOnlyForHttp() {
         assertThatThrownBy(() -> CheckService.normalize(request(CheckType.TCP, 22, "/x", null)))
                 .isInstanceOf(BusinessRuleException.class);

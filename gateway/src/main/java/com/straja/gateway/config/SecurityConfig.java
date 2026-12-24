@@ -34,6 +34,10 @@ public class SecurityConfig {
                 .securityContextRepository(NoOpServerSecurityContextRepository.getInstance())
                 .authorizeExchange(exchanges -> exchanges
                         .pathMatchers(HttpMethod.GET, PUBLIC_PATHS).permitAll()
+                        // The honeypot has one permission and no role: it can send events and read nothing.
+                        .pathMatchers(HttpMethod.POST, "/api/ingest/events").hasAuthority("PERM_events.ingest")
+                        .pathMatchers("/api/ingest/**").denyAll()
+                        .pathMatchers(HttpMethod.DELETE, "/api/attacks/practice").hasRole("ANALYST")
                         .pathMatchers(HttpMethod.GET, API).hasRole("VIEWER")
                         .pathMatchers(HttpMethod.POST, API).hasRole("ANALYST")
                         .pathMatchers(HttpMethod.PUT, API).hasRole("ANALYST")

@@ -1,0 +1,17 @@
+[project]
+name = "straja-honeypot-shipper"
+version = "0.1.0"
+description = "Sends Cowrie honeypot events to Straja"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "mypy>=1.11"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.mypy]
+strict = true
+files = ["shipper.py"]

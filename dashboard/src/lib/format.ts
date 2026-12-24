@@ -1,0 +1,46 @@
+const LABELS: Record<string, string> = {
+  UP: 'Online', DOWN: 'Offline', DEGRADED: 'Warning', UNKNOWN: 'No data',
+  SERVER: 'Computer or server', WEBSITE: 'Website', ROUTER: 'Router', IOT: 'Smart device', VM: 'Cloud machine',
+  HOME: 'Home', CLOUD: 'Cloud',
+  LOW: 'Low', MEDIUM: 'Medium', HIGH: 'High', CRITICAL: 'Critical', INFO: 'Info',
+  OPEN: 'Open', ACKNOWLEDGED: 'Being handled', RESOLVED: 'Solved', AUTO_RESOLVED: 'Solved on its own',
+  OPENED: 'Problem found', DEDUPLICATED: 'Still happening', COMMENTED: 'Commented',
+  PING: 'Switched on', HTTP: 'Web page', TCP: 'Port', TLS_EXPIRY: 'Certificate',
+  ASSET_DOWN: 'Device offline', TLS_EXPIRING: 'Certificate expiring', NEW_OPEN_PORT: 'New open port', ATTACK: 'Attack',
+  CONNECTION: 'Connected', LOGIN_FAILED: 'Wrong password', LOGIN_SUCCEEDED: 'Got in', COMMAND: 'Typed a command',
+  FILE_DOWNLOAD: 'Downloaded a file',
+  TELEGRAM: 'Telegram', EMAIL: 'Email', SENT: 'Sent', FAILED: 'Failed', SKIPPED: 'Not sent',
+  MONITOR: 'Straja', PROBE: 'Probe', HONEYPOT: 'Honeypot', SIMULATION: 'Practice',
+  VIEWER: 'Viewer', ANALYST: 'Analyst', ADMIN: 'Admin',
+};
+
+export const label = (value: string) => LABELS[value] ?? value;
+
+export const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+
+export function duration(ms: number): string {
+  const seconds = Math.max(0, Math.round(ms / 1000));
+  if (seconds < 60) return `${seconds}s`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return seconds % 60 && minutes < 10 ? `${minutes}m ${seconds % 60}s` : `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return minutes % 60 ? `${hours}h ${minutes % 60}m` : `${hours}h`;
+  const days = Math.floor(hours / 24);
+  return hours % 24 ? `${days}d ${hours % 24}h` : `${days}d`;
+}
+
+export function ago(iso: string, now: number): string {
+  const elapsed = now - Date.parse(iso);
+  return elapsed < 5000 ? 'just now' : `${duration(elapsed)} ago`;
+}
+
+const DATE_TIME = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'medium' });
+export const dateTime = (iso: string) => DATE_TIME.format(new Date(iso));
+
+/** Never rounds an imperfect figure up to 100%. */
+export function percent(value: number | null): string {
+  if (value === null) return 'No data';
+  return value === 100 ? '100%' : `${(Math.floor(value * 100) / 100).toFixed(2)}%`;
+}
+
+export const milliseconds = (value: number) => (value < 10 ? `${Number(value.toFixed(1))} ms` : `${Math.round(value)} ms`);

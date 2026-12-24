@@ -2,6 +2,7 @@ package com.straja.incident.config;
 
 import com.straja.common.security.StrajaHttpSecurity;
 import com.straja.incident.api.InternalSignalController;
+import com.straja.incident.attack.IngestController;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -20,6 +21,7 @@ public class SecurityConfig {
         // a future controller under /internal/** is protected even if its annotation is forgotten.
         return StrajaHttpSecurity.applyDefaults(http, jwtAuthenticationConverter, auth -> auth
                 .requestMatchers("/internal/incidents/**").hasAuthority(InternalSignalController.SIGNALS_PERMISSION)
-                .requestMatchers("/internal/**").denyAll()).build();
+                .requestMatchers("/internal/**").denyAll()
+                .requestMatchers("/api/ingest/**").hasAuthority(IngestController.INGEST_PERMISSION)).build();
     }
 }

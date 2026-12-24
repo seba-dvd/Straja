@@ -7,6 +7,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -55,6 +56,7 @@ class SignalReconcilerIT extends IntegrationTest {
 
         jdbc.update("UPDATE checks SET enabled = FALSE");
         jdbc.update("DELETE FROM asset_signal_state");
+        jdbc.update("DELETE FROM deleted_assets");
 
         REMOTE.resetAll();
         REMOTE.stubFor(WireMock.post(urlEqualTo(TOKEN_PATH)).willReturn(aResponse().withStatus(200)
@@ -148,6 +150,28 @@ class SignalReconcilerIT extends IntegrationTest {
         REMOTE.verify(postRequestedFor(urlEqualTo(SIGNALS_PATH))
                 .withRequestBody(matchingJsonPath("$.type", equalTo("RECOVERED")))
                 .withRequestBody(matchingJsonPath("$.message", containing("disabled"))));
+    }
+
+    @Test
+    void deletingADownAssetSignalsRecoveredUntilItIsDelivered() throws Exception {
+        long assetId = createAsset("HIGH");
+        long checkId = createCheck(assetId, 1);
+        target.stop(0);
+        runCheck(checkId);
+        reconciler.reconcile();
+        assertSignals(1);
+
+        mvc.perform(delete("/api/assets/{id}", assetId).with(admin())).andExpect(status().isNoContent());
+        incidentServiceResponds(503);
+        reconciler.reconcile();
+        incidentServiceResponds(200);
+        reconciler.reconcile();
+        reconciler.reconcile();
+
+        REMOTE.verify(2, postRequestedFor(urlEqualTo(SIGNALS_PATH))
+                .withRequestBody(matchingJsonPath("$.assetId", equalTo(String.valueOf(assetId))))
+                .withRequestBody(matchingJsonPath("$.type", equalTo("RECOVERED")))
+                .withRequestBody(matchingJsonPath("$.message", containing("deleted"))));
     }
 
     @Test
