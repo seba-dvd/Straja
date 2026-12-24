@@ -259,5 +259,5 @@ volumes:
   mysql-data:
 
 networks:
+  # No fixed name: a second copy of the stack (docker compose -p) must get a network of its own.
   straja:
-    name: straja
