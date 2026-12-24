@@ -44,8 +44,40 @@ incident closes by itself.
 To see an attack without any risk, open **Attacks** and click **Play a practice attack**. Remove it with one click when
 you are done.
 
+## Open it on your phone
+
+So far Straja opens only on the PC. With [Tailscale](https://tailscale.com) (free for home use) your own phone reaches it
+from anywhere, and nobody else does. Nothing is opened on your router.
+
+> **Not tried with a real phone yet.** The address, the HTTPS and the signing in were tested on one computer.
+
+1. Install Tailscale on the PC and on the phone. Sign in with the same account on both, and turn on two-step sign-in for
+   that account.
+2. On the Tailscale website, open **Machines** and change the name of the PC to `straja`. The name appears in a public list
+   of certificates, so use nothing private.
+3. On the PC, run the command below. The first time it shows a link where you allow HTTPS. Then it prints your address, such
+   as `https://straja.example.ts.net/`. Never use `tailscale funnel`: it makes the page public.
+
+   ```powershell
+   tailscale serve --bg 5173
+   ```
+
+4. Put that address in `.env`, **without the slash at the end**:
+
+   ```
+   STRAJA_URL=https://straja.example.ts.net
+   ```
+
+5. Double-click `start-straja.cmd` again, then open the address on the phone.
+
+From now on Straja has this one address, on the PC too: <http://localhost:5173> takes you there. To go back, remove the line
+from `.env`, start Straja again and run `tailscale serve --https=443 off`.
+
 ## If something looks wrong
 
+- **"The address of Straja is not set correctly"**: compare `STRAJA_URL` in `.env` with the example in
+  [Open it on your phone](#open-it-on-your-phone).
+- **The page does not open on the phone**: Tailscale must be switched on, on the phone and on the PC.
 - **"Straja is not allowed to check..."**: the address is missing from `.env`, or Straja was not started again.
 - **A device is offline but works for you**: choose another check. Test a port from Windows with
   `Test-NetConnection 192.168.1.1 -Port 80`.
