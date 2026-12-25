@@ -28,7 +28,8 @@ One self-hosted app answers both questions, and explains every incident in plain
 
 ## Operating Context
 
-- Runs in Docker on the user's own PC and works only while that PC is on. The dashboard is on `localhost`.
+- Runs in Docker on the user's own PC and works only while that PC is on. The dashboard is on `localhost`, or on the
+  user's phone through their own private network.
 - First use: allow the addresses in `.env`, start Straja, sign in, add a device, choose how to check it.
 - Everyday use: a glance at Home, then an incident when something breaks. Checks run every few seconds or minutes.
 - The honeypot is optional and needs a rented server. A practice attack shows the same screens without one.

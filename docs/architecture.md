@@ -1,7 +1,7 @@
 # Straja architecture
 
 ```
- Browser -> dashboard :5173 (nginx: static files, proxies /api only)
+ Browser -> dashboard :5173 (nginx at STRAJA_URL: the app at /, the gateway at /api, signing in at /auth)
             |
             |   Postman / Swagger UI
             |  /
@@ -43,6 +43,8 @@ A practice run sends made-up events through the same steps, kept apart by their 
 ## Security
 - Only the dashboard (5173), the gateway (8080) and Keycloak (8180) publish ports, on 127.0.0.1. Every service validates JWTs itself
   (issuer, audience, expiry, signature; ADR 0002) and checks roles per endpoint.
+- People use one address, `STRAJA_URL`. It passes on only the parts of Keycloak that signing in needs, never its admin pages
+  (ADR 0012).
 - `/internal/**` is never routed by the gateway and needs a machine permission inside the service (ADR 0004).
 - monitor-service probes only hosts on `MONITOR_ALLOWED_TARGETS`, checked when an asset is saved and before every
   probe; HTTP checks never follow redirects.
