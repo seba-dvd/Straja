@@ -9,7 +9,7 @@ import { ApiError } from './api/client';
 import { App } from './App';
 import { AuthGate } from './auth/AuthGate';
 import { userManager } from './auth/oidc';
-import { PASSWORD_CHANGED } from './auth/session';
+import { goBack, PASSWORD_CHANGED } from './auth/session';
 import { ToastProvider } from './components/Toasts';
 
 /** A rejected token cannot recover by retrying: drop it, which brings back the sign-in screen. */
@@ -38,8 +38,7 @@ createRoot(root).render(
       onSigninCallback={(user) => {
         const changed = new URLSearchParams(window.location.search).get('kc_action_status') === 'success';
         if (changed) sessionStorage.setItem(PASSWORD_CHANGED, '1');
-        const target = (user?.state as { returnTo?: string } | undefined)?.returnTo ?? '/';
-        window.history.replaceState({}, '', target);
+        goBack(user?.state);
         // The router may already be mounted; tell it that the address changed.
         window.dispatchEvent(new PopStateEvent('popstate'));
       }}

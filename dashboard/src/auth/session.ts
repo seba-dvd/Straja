@@ -9,6 +9,11 @@ export function returnTo() {
   return { returnTo: window.location.pathname + window.location.search };
 }
 
+/** Puts the page back that returnTo() remembered, in place of the address with Keycloak's answer. */
+export function goBack(state: unknown) {
+  window.history.replaceState({}, '', (state as { returnTo?: string } | null | undefined)?.returnTo ?? '/');
+}
+
 export function useSession() {
   const { user } = useAuth();
   const role = roleFromToken(user?.access_token);
