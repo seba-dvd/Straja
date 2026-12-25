@@ -83,7 +83,7 @@ without repairs ([issue 13](https://github.com/seba-dvd/Straja/issues/13)).
 1. **Public demo** ([issue 7](https://github.com/seba-dvd/Straja/issues/7)): the dashboard as a static page on GitHub
    Pages, with made-up data and a label that says so. There is no sign-in and no server to attack. Visitors can cause an
    outage and play the practice attack in their own browser. It is a separate build, so no demo code reaches the real
-   dashboard.
+   dashboard ([ADR 0015](adr/0015-public-demo-in-the-browser.md)).
 2. **License: AGPL 3.0** ([issue 14](https://github.com/seba-dvd/Straja/issues/14)). Anyone may use Straja. Whoever changes
    it and offers it to others has to share the changes.
 3. **Easy to install:** ready-made images for Intel/AMD and ARM ([issue 15](https://github.com/seba-dvd/Straja/issues/15)), a
@@ -126,4 +126,3 @@ device within 15 minutes.
 1. Allow new devices from the dashboard? ([issue 19](https://github.com/seba-dvd/Straja/issues/19)) Proposal: yes, for the
    admin and private addresses only. Editing `.env` is the hardest step for a beginner.
 2. A Romanian interface? ([issue 20](https://github.com/seba-dvd/Straja/issues/20)) Proposal: after the first release.
-3. The name of the made-up user in the demo.
