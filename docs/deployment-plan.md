@@ -1,6 +1,6 @@
 # Plan: Straja at home, and Straja for everyone
 
-- **Status:** approved on 2026-12-25, work in progress. The first piece, one address for everything (issue 8), is built
+- **Status:** approved on 2026-12-25, work in progress. Built so far: one address for everything (issue 8) and saved passwords (issue 9)
 - **Work list:** the [issues](https://github.com/seba-dvd/Straja/issues), grouped by
   [milestones](https://github.com/seba-dvd/Straja/milestones)
 
@@ -27,7 +27,7 @@ The server can join at any time. Nothing waits for it.
 
 ## What stands in the way today
 
-Found in the code on 2026-12-24 and 2026-12-25. Issue 8 is solved since then:
+Found in the code on 2026-12-24 and 2026-12-25. Issues 8 and 9 are solved since then:
 
 | Problem | Where | Issue |
 |---|---|---|
@@ -45,8 +45,7 @@ Found in the code on 2026-12-24 and 2026-12-25. Issue 8 is solved since then:
    ([issue 2](https://github.com/seba-dvd/Straja/issues/2), [issue 3](https://github.com/seba-dvd/Straja/issues/3)).
 3. Let Docker Desktop start with Windows, and keep the PC from sleeping while Straja should watch.
 
-Limits for now: nobody is watching while the PC is off, and passwords should be changed only in `.env` until issue 9 is
-done.
+Limit for now: nobody is watching while the PC is off.
 
 ### Step 2. What has to be built
 One pull request each, in this order:
