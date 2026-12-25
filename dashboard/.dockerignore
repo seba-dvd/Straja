@@ -1,3 +1,6 @@
 node_modules
 dist
+dist-demo
+demo
+vite.demo.config.ts
 .env*

@@ -1,0 +1,22 @@
+/* The demo bar only. Everything else looks as in the real dashboard. */
+:root { --demo-bar: 76px; }
+.demo-bar { position: fixed; right: 0; bottom: 0; left: 232px; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 10px 24px; min-height: var(--demo-bar); padding: 12px clamp(16px, 3vw, 40px); background: var(--side); color: var(--side-ink); }
+.demo-bar p { color: var(--side-muted); font-size: 0.9375rem; }
+.demo-bar .demo-label { display: flex; flex-wrap: wrap; gap: 0 14px; color: inherit; }
+.demo-bar a:not(.btn) { color: var(--lamp); }
+.demo-bar :focus-visible { outline-color: var(--side-ink); }
+/* The color of the tower lamp, so that nobody takes it for a button of Straja. */
+.demo-action { flex: none; border-color: transparent; background: var(--lamp); color: #14204c; }
+.demo-action:hover { background: #ffd58c; }
+main { padding-bottom: calc(var(--demo-bar) + 48px); }
+.toasts { bottom: calc(var(--demo-bar) + 16px); }
+
+@media (max-width: 860px) {
+  .demo-bar { left: 0; }
+}
+@media (max-width: 640px) {
+  :root { --demo-bar: 112px; }
+  .demo-bar { gap: 14px; padding-block: 10px; }
+  .demo-bar p { font-size: 0.875rem; line-height: 1.35; }
+  .demo-action { padding: 0 14px; }
+}

@@ -3,6 +3,9 @@
 *Straja* (Romanian: "the guard / the watch") is a self-hosted mini-SOC: network monitoring, threat intelligence,
 a honeypot and automated response, built as Spring Boot microservices.
 
+**[Try the demo](https://seba-dvd.github.io/Straja/)** in your browser: unplug a device, play an attack. All data is made up, and nothing
+leaves the page.
+
 **Status: Phase 1 done** (monitoring + incidents) with a web dashboard; Phase 2 in progress:
 IP reputation, attack events and detection rules work; the real honeypot server is still missing. See [docs/architecture.md](docs/architecture.md) and the
 decision records in [docs/adr/](docs/adr/).
@@ -70,11 +73,13 @@ docker compose -f infra/docker-compose.yml --env-file .env stop dashboard
 cd dashboard && npm ci && npm run dev
 ```
 
+The public demo needs no stack: `npm run dev:demo`, then <http://localhost:5174/Straja/> (ADR 0015).
+
 ## Build and test
 
 ```bash
 ./mvnw verify
-cd dashboard && npm run lint && npm test && npm run build
+cd dashboard && npm run lint && npm test && npm run build && npm run build:demo
 cd agents/honeypot-shipper && python -m pytest && python -m mypy   # needs: pip install pytest mypy
 ```
 

@@ -27,6 +27,7 @@ __pycache__/
 # Node (dashboard, later phases)
 node_modules/
 dist/
+dist-demo/
 
 # OS
 .DS_Store
