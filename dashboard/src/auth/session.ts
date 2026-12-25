@@ -1,6 +1,14 @@
 import { useAuth } from 'react-oidc-context';
 import { atLeast, roleFromToken } from './roles';
 
+/** Set in sessionStorage when Keycloak reports a new password, until the page has told the user. */
+export const PASSWORD_CHANGED = 'straja.password-changed';
+
+/** Where to return after a visit to Keycloak, carried there and back in the OIDC state. */
+export function returnTo() {
+  return { returnTo: window.location.pathname + window.location.search };
+}
+
 export function useSession() {
   const { user } = useAuth();
   const role = roleFromToken(user?.access_token);

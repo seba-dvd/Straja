@@ -3,13 +3,9 @@ import { hasAuthParams, useAuth } from 'react-oidc-context';
 import { Logo } from '../components/Logo';
 import { WatchScene } from '../components/WatchScene';
 import { ownAddress } from './oidc';
+import { returnTo } from './session';
 
 const RESUME_KEY = 'straja.resume';
-
-/** Where to return after login, carried through Keycloak in the OIDC state. */
-function returnTo() {
-  return { returnTo: window.location.pathname + window.location.search };
-}
 
 /** Signing in works at one address only. A page opened at another one goes there; true when the setting is unusable. */
 function useWrongAddress() {

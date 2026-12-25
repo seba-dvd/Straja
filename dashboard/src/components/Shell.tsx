@@ -1,13 +1,14 @@
-import { LogOut, Monitor, Moon, Search, Sun } from 'lucide-react';
+import { KeyRound, LogOut, Monitor, Moon, Search, Sun } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useAuth } from 'react-oidc-context';
 import { NavLink, useLocation } from 'react-router';
-import { useSession } from '../auth/session';
+import { PASSWORD_CHANGED, returnTo, useSession } from '../auth/session';
 import { label } from '../lib/format';
 import { useTheme } from '../lib/theme';
 import { AREA_NAMES, AREAS, areaOf } from './areas';
 import { Logo } from './Logo';
 import { QuickSearch } from './QuickSearch';
+import { useToast } from './toast-context';
 import { useIncidentWatch } from './useIncidentWatch';
 
 const THEME_ICON = { system: Monitor, light: Sun, dark: Moon };
@@ -19,7 +20,14 @@ export function Shell({ children }: { children: ReactNode }) {
   const activeIncidents = useIncidentWatch();
   const area = areaOf(useLocation().pathname);
   const [searching, setSearching] = useState(false);
+  const toast = useToast();
   const ThemeIcon = THEME_ICON[theme];
+
+  useEffect(() => {
+    if (sessionStorage.getItem(PASSWORD_CHANGED) === null) return;
+    sessionStorage.removeItem(PASSWORD_CHANGED);
+    toast({ tone: 'up', title: 'Your password was changed', text: 'Use the new one from now on.' });
+  }, [toast]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -61,6 +69,15 @@ export function Shell({ children }: { children: ReactNode }) {
           </p>
           <button className="btn btn-icon" onClick={cycle} aria-label={`Theme: ${theme}. Change theme`} title={`Theme: ${theme}`}>
             <ThemeIcon />
+          </button>
+          <button
+            className="btn btn-icon"
+            aria-label="Change your password"
+            title="Change your password"
+            // Keycloak asks for the new password on its own page, then comes back here.
+            onClick={() => void auth.signinRedirect({ extraQueryParams: { kc_action: 'UPDATE_PASSWORD' }, state: returnTo() })}
+          >
+            <KeyRound />
           </button>
           <button
             className="btn btn-icon"
