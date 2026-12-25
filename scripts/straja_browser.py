@@ -7,6 +7,7 @@ import hashlib
 import html
 import http.cookiejar
 import json
+import os
 import re
 import secrets
 import sys
@@ -31,6 +32,9 @@ def fail(text):
 
 
 def read_setting(name, path=".env", default=None):
+    """The value of a setting. As with Docker Compose, the environment counts before the file."""
+    if name in os.environ:
+        return os.environ[name]
     try:
         with open(path, encoding="utf-8") as settings:
             for line in settings:
@@ -80,7 +84,11 @@ class Browser:
         if status != 200 or not form:
             fail(f"no sign-in form (HTTP {status})")
         fields = {"username": username, "password": password, "credentialId": ""}
-        return self._tokens_from(self._open(html.unescape(form.group(1)), fields), state, verifier)
+        answer = self._open(html.unescape(form.group(1)), fields)
+        if answer[0] == 200:
+            fail(f"Keycloak did not let {username} in. Was the password changed in Straja? Then set the environment "
+                 f"variable DEV_{username.upper()}_PASSWORD to the new one for this run.")
+        return self._tokens_from(answer, state, verifier)
 
     def resume(self):
         """What a page reload does: new tokens from the running session without a form, or None when it has ended."""
