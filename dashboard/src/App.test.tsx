@@ -10,8 +10,9 @@ const session = vi.hoisted(() => ({ role: 'ANALYST' }));
 const token = () => `h.${btoa(JSON.stringify({ realm_access: { roles: [session.role] } }))}.s`;
 const removeUser = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 vi.mock('./auth/oidc', () => ({ userManager: { getUser: () => Promise.resolve({ access_token: token() }), removeUser } }));
+const signinRedirect = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 vi.mock('react-oidc-context', () => ({
-  useAuth: () => ({ user: { access_token: token(), profile: { preferred_username: 'ana' } }, signoutRedirect: vi.fn() }),
+  useAuth: () => ({ user: { access_token: token(), profile: { preferred_username: 'ana' } }, signinRedirect, signoutRedirect: vi.fn() }),
 }));
 
 const page = (content: unknown[]) => ({ content, page: 0, size: 100, totalElements: content.length, totalPages: content.length ? 1 : 0 });
@@ -107,6 +108,21 @@ describe('overview', () => {
     replies['GET /api/incidents?status=OPEN'] = { body: page([incident, { ...incident, id: 10, title: 'db-1 is DOWN' }]) };
     await act(() => client.invalidateQueries({ queryKey: ['incidents'] }));
     expect(await screen.findByText('New incident')).toBeInTheDocument();
+  });
+});
+
+describe('account', () => {
+  it('changes the password at Keycloak', async () => {
+    const user = open('/');
+    await user.click(await screen.findByRole('button', { name: 'Change your password' }));
+    expect(signinRedirect).toHaveBeenCalledWith(expect.objectContaining({ extraQueryParams: { kc_action: 'UPDATE_PASSWORD' } }));
+  });
+
+  it('confirms the new password once', async () => {
+    sessionStorage.setItem('straja.password-changed', '1');
+    open('/');
+    expect(await screen.findByText('Your password was changed')).toBeInTheDocument();
+    expect(sessionStorage.getItem('straja.password-changed')).toBeNull();
   });
 });
 

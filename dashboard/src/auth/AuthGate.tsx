@@ -3,13 +3,9 @@ import { hasAuthParams, useAuth } from 'react-oidc-context';
 import { Logo } from '../components/Logo';
 import { WatchScene } from '../components/WatchScene';
 import { ownAddress } from './oidc';
+import { goBack, returnTo } from './session';
 
 const RESUME_KEY = 'straja.resume';
-
-/** Where to return after login, carried through Keycloak in the OIDC state. */
-function returnTo() {
-  return { returnTo: window.location.pathname + window.location.search };
-}
 
 /** Signing in works at one address only. A page opened at another one goes there; true when the setting is unusable. */
 function useWrongAddress() {
@@ -47,6 +43,12 @@ export function AuthGate({ children }: { children: ReactNode }) {
     sessionStorage.removeItem(RESUME_KEY);
     void signinRedirect({ prompt: 'none', state: returnTo() });
   }, [canResume, signinRedirect]);
+
+  const { error } = auth;
+  useEffect(() => {
+    // Otherwise a reload or the next sign-in would take this old answer for a new one.
+    if (error && hasAuthParams()) goBack((error.innerError as { state?: unknown } | undefined)?.state);
+  }, [error]);
 
   if (signedIn) return children;
   if (auth.isLoading || auth.activeNavigator || canResume) {
