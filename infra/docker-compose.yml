@@ -295,6 +295,42 @@ services:
     restart: unless-stopped
     networks: [straja]
 
+  # Once a day: writes all databases to one file in backups/ and removes the oldest ones (ADR 0014).
+  backup:
+    image: mysql:8.4
+    init: true
+    depends_on:
+      # By then every service has prepared its tables.
+      monitor-service: {condition: service_healthy}
+      incident-service: {condition: service_healthy}
+      intel-service: {condition: service_healthy}
+    entrypoint: ["/bin/bash", "/backup.sh"]
+    command: ["daily"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+    volumes:
+      - ./mysql/backup.sh:/backup.sh:ro
+      - type: bind
+        source: ${BACKUP_DIR:-../backups}
+        target: /backups
+        bind: {create_host_path: true}
+    healthcheck:
+      # Healthy while the newest daily backup is younger than 26 hours.
+      test: ["CMD-SHELL", "find /backups -maxdepth 1 -name 'straja-*-daily.sql.gz' -mmin -1560 | grep -q ."]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    # On Linux the owner of the backup folder.
+    user: "${BACKUP_USER:-1000:1000}"
+    read_only: true
+    tmpfs:
+      - /var/lib/mysql   # otherwise the image adds an empty volume
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    networks: [straja]
+
   dashboard:
     image: straja/dashboard:local
     build:

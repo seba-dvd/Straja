@@ -1,0 +1,3 @@
+# Backups hold all data and some secrets. Nothing in this folder may be committed.
+*
+!.gitignore
