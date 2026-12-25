@@ -15,6 +15,17 @@ x-java-build: &java-build
 # The issuer in every token. Each service accepts this one and no other.
 x-issuer: &issuer ${STRAJA_URL:-http://localhost:5173}/auth/realms/straja
 
+# Only Keycloak uses this password. It follows the admin password unless .env names another one.
+x-keycloak-db-password: &keycloak-db-password ${KEYCLOAK_DB_PASSWORD:-db-${KEYCLOAK_ADMIN_PASSWORD:?set in .env}}
+
+# What Keycloak keeps in its database and .env may change later: imported at the first start, applied at every start.
+x-keycloak-settings: &keycloak-settings
+  STRAJA_URL: ${STRAJA_URL:-http://localhost:5173}
+  MONITOR_CLIENT_SECRET: ${MONITOR_CLIENT_SECRET:?set in .env}
+  # Optional. While one is not set its client gets a secret that nobody else knows, so it cannot be used.
+  INCIDENT_CLIENT_SECRET: ${INCIDENT_CLIENT_SECRET:-not-set-${KEYCLOAK_ADMIN_PASSWORD}}
+  HONEYPOT_CLIENT_SECRET: ${HONEYPOT_CLIENT_SECRET:-not-set-${KEYCLOAK_ADMIN_PASSWORD}}
+
 services:
   mysql:
     image: mysql:8.4
@@ -22,18 +33,37 @@ services:
     command: ["--default-time-zone=+00:00"]
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set in .env}
-      MONITOR_DB_PASSWORD: ${MONITOR_DB_PASSWORD:?set in .env}
-      INCIDENT_DB_PASSWORD: ${INCIDENT_DB_PASSWORD:?set in .env}
-      INTEL_DB_PASSWORD: ${INTEL_DB_PASSWORD:?set in .env}
     volumes:
       - mysql-data:/var/lib/mysql
-      - ./mysql/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 5s
       timeout: 5s
       retries: 30
       start_period: 20s
+    networks: [straja]
+
+  # Runs at every start, then ends: creates missing schemas and users (ADR 0013).
+  setup-databases:
+    image: mysql:8.4
+    depends_on:
+      mysql: {condition: service_healthy}
+    entrypoint: ["/bin/bash", "/setup-databases.sh"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MONITOR_DB_PASSWORD: ${MONITOR_DB_PASSWORD:?set in .env}
+      INCIDENT_DB_PASSWORD: ${INCIDENT_DB_PASSWORD:?set in .env}
+      INTEL_DB_PASSWORD: ${INTEL_DB_PASSWORD:?set in .env}
+      KEYCLOAK_DB_PASSWORD: *keycloak-db-password
+    volumes:
+      - ./mysql/setup-databases.sh:/setup-databases.sh:ro
+    user: "999:999"
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/lib/mysql   # otherwise the image adds an empty volume
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     networks: [straja]
 
   redis:
@@ -50,37 +80,62 @@ services:
     networks: [straja]
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.8.1
+    image: straja/keycloak:local
+    build:
+      context: ./keycloak
     restart: unless-stopped
-    # TODO(phase5): production mode (start --optimized) with a real database and HTTPS behind Caddy.
-    command: ["start-dev", "--import-realm"]
+    # Imports the realm only while the database is empty. After that Keycloak's own data counts (ADR 0013).
+    command: ["start", "--optimized", "--import-realm"]
+    depends_on:
+      setup-databases: {condition: service_completed_successfully}
     environment:
+      <<: *keycloak-settings
+      KC_DB_URL_HOST: mysql
+      KC_DB_URL_DATABASE: keycloak_db
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: *keycloak-db-password
+      # Created at the first start only: one account for people, one for setup-keycloak.
       KC_BOOTSTRAP_ADMIN_USERNAME: kcadmin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set in .env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KC_BOOTSTRAP_ADMIN_CLIENT_ID: straja-setup
+      KC_BOOTSTRAP_ADMIN_CLIENT_SECRET: setup-${KEYCLOAK_ADMIN_PASSWORD}
       # Only the admin page uses this address. People sign in at STRAJA_URL/auth, which the realm sets (ADR 0012).
       KC_HOSTNAME: http://localhost:8180
       KC_PROXY_HEADERS: xforwarded
-      KC_HEALTH_ENABLED: "true"
-      # Substituted into the realm import (${...} placeholders)
-      STRAJA_URL: ${STRAJA_URL:-http://localhost:5173}
-      MONITOR_CLIENT_SECRET: ${MONITOR_CLIENT_SECRET:?set in .env}
-      # Optional. While one is not set its client gets a secret that nobody else knows, so it cannot be used.
-      INCIDENT_CLIENT_SECRET: ${INCIDENT_CLIENT_SECRET:-not-set-${KEYCLOAK_ADMIN_PASSWORD}}
-      HONEYPOT_CLIENT_SECRET: ${HONEYPOT_CLIENT_SECRET:-not-set-${KEYCLOAK_ADMIN_PASSWORD}}
+      # HTTPS ends in front of the dashboard. This port is open only on the Docker network and on this computer.
+      KC_HTTP_ENABLED: "true"
+      # The first passwords of the three users. Later changes are made in Straja and stay.
       DEV_ADMIN_PASSWORD: ${DEV_ADMIN_PASSWORD:?set in .env}
       DEV_ANALYST_PASSWORD: ${DEV_ANALYST_PASSWORD:?set in .env}
       DEV_VIEWER_PASSWORD: ${DEV_VIEWER_PASSWORD:?set in .env}
-    volumes:
-      - ./keycloak/straja-realm.json:/opt/keycloak/data/import/straja-realm.json:ro
     ports:
       - "127.0.0.1:8180:8080"
     healthcheck:
       # The image has no curl; probe the management port with bash /dev/tcp.
-      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      # The status counts, not the text: while Keycloak starts it answers 503 and already lists single parts as UP.
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"]
       interval: 10s
       timeout: 5s
       retries: 30
-      start_period: 30s
+      start_period: 60s
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [straja]
+
+  # Runs at every start, then ends: applies the address and the machine secrets from .env (ADR 0013).
+  setup-keycloak:
+    image: straja/keycloak:local
+    depends_on:
+      keycloak: {condition: service_healthy}
+    entrypoint: ["/bin/bash", "/opt/straja/apply-settings.sh"]
+    environment:
+      <<: *keycloak-settings
+      KC_CLI_CLIENT_SECRET: setup-${KEYCLOAK_ADMIN_PASSWORD}
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     networks: [straja]
 
   monitor-service:
@@ -91,7 +146,7 @@ services:
         MODULE: monitor-service
     depends_on:
       mysql: {condition: service_healthy}
-      keycloak: {condition: service_healthy}
+      setup-keycloak: {condition: service_completed_successfully}
     environment:
       DB_HOST: mysql
       MONITOR_DB_PASSWORD: ${MONITOR_DB_PASSWORD}
@@ -127,7 +182,7 @@ services:
         MODULE: incident-service
     depends_on:
       mysql: {condition: service_healthy}
-      keycloak: {condition: service_healthy}
+      setup-keycloak: {condition: service_completed_successfully}
     environment:
       DB_HOST: mysql
       INCIDENT_DB_PASSWORD: ${INCIDENT_DB_PASSWORD}
@@ -170,7 +225,7 @@ services:
     depends_on:
       mysql: {condition: service_healthy}
       redis: {condition: service_healthy}
-      keycloak: {condition: service_healthy}
+      setup-keycloak: {condition: service_completed_successfully}
     environment:
       DB_HOST: mysql
       INTEL_DB_PASSWORD: ${INTEL_DB_PASSWORD}
@@ -207,7 +262,7 @@ services:
         MODULE: gateway
     depends_on:
       redis: {condition: service_healthy}
-      keycloak: {condition: service_healthy}
+      setup-keycloak: {condition: service_completed_successfully}
       monitor-service: {condition: service_healthy}
       incident-service: {condition: service_healthy}
       intel-service: {condition: service_healthy}

@@ -31,7 +31,7 @@ docker compose -f infra/docker-compose.yml -f infra/docker-compose.demo.yml --en
 On Windows, `start-straja.cmd` and `stop-straja.cmd` do this with a double-click. To watch your own devices, follow
 [docs/home-setup.md](docs/home-setup.md).
 
-- **Dashboard: <http://localhost:5173>.** Log in as `viewer`, `analyst` or `admin` (passwords from `.env`). To open it on
+- **Dashboard: <http://localhost:5173>.** Log in as `viewer`, `analyst` or `admin` (their first passwords are in `.env`). To open it on
   your phone, see [docs/home-setup.md](docs/home-setup.md#open-it-on-your-phone).
 - Swagger UI: <http://localhost:8080/swagger-ui.html>. Click **Authorize** and log in as `analyst`
   (password from `.env`).

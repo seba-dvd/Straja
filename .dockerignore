@@ -7,8 +7,12 @@
 .idea
 .vscode
 .claude
+.github
+agents
 docs
 postman
 infra
+rules
+scripts
 dashboard
 *.md

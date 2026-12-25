@@ -20,8 +20,12 @@
     v         +--> Telegram (alerts, Resilience4j)
  demo targets (allowlisted only)
 
- MySQL 8.4: monitor_db, incident_db, intel_db (one user per schema)   Redis: rate limiting, intel cache
+ MySQL 8.4: monitor_db, incident_db, intel_db, keycloak_db (one user per schema)   Redis: rate limiting, intel cache
 ```
+
+## Starting
+`setup-databases` creates missing schemas and users, then Keycloak starts, then `setup-keycloak` applies the address and the
+machine secrets from `.env`. Both run at every start and end by themselves (ADR 0013).
 
 ## The Phase 1 loop
 1. monitor-service probes each due check on a virtual thread (ping, TCP, HTTP, TLS expiry) and stores the result.

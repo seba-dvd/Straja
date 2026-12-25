@@ -21,7 +21,10 @@ A range such as `192.168.1.0/24` also works. Use it only on a network where ever
 ## 3. Start Straja
 
 Double-click `start-straja.cmd`. It opens <http://localhost:5173>. Sign in as `analyst`, or as `admin` if you also want
-to delete things. The passwords are in `.env`. Run the same file again after every change to `.env`.
+to delete things. Run the same file again after every change to `.env`.
+
+The first passwords are in `.env`. Change yours with the key button under your name. From then on the new one counts, also
+after updates, and the one in `.env` no longer does.
 
 ## 4. Add your devices
 
@@ -73,6 +76,24 @@ from anywhere, and nobody else does. Nothing is opened on your router.
 From now on Straja has this one address, on the PC too: <http://localhost:5173> takes you there. To go back, remove the line
 from `.env`, start Straja again and run `tailscale serve --https=443 off`.
 
+## People and passwords
+
+Everyone changes their own password with the key button. For the rest, open <http://localhost:8180/admin> on the PC. It cannot
+be reached from anywhere else. Sign in as `kcadmin` with `KEYCLOAK_ADMIN_PASSWORD` from `.env`, then open **Manage realms**,
+**straja** and **Users**.
+
+- **Forgotten password:** open the user, then **Credentials**, and click **Reset password**.
+- **New person:** click **Add user** and give a username. Click **Set password** under **Credentials**. Then open
+  **Role mapping**, **Assign role**, **Realm roles**, and choose one:
+  - `VIEWER` sees everything and changes nothing.
+  - `ANALYST` also adds devices and handles incidents.
+  - `ADMIN` can also delete.
+
+At the first sign-in the new person chooses a password and is asked for a name and an email address. Straja uses neither.
+
+A yellow line there advises to replace `kcadmin` with an account of your own. You may; Straja does not need it. Leave
+`KEYCLOAK_ADMIN_PASSWORD` in `.env` as it is, because Straja still uses it when it starts.
+
 ## If something looks wrong
 
 - **"The address of Straja is not set correctly"**: compare `STRAJA_URL` in `.env` with the example in
@@ -82,6 +103,8 @@ from `.env`, start Straja again and run `tailscale serve --https=443 off`.
 - **A device is offline but works for you**: choose another check. Test a port from Windows with
   `Test-NetConnection 192.168.1.1 -Port 80`.
 - **Everything goes offline at once**: the PC probably lost its own network connection.
+- **You forgot your password**: see [People and passwords](#people-and-passwords).
+- **`setup-databases` and `setup-keycloak` have stopped**: that is normal. They run for a moment at every start.
 
 ## Optional
 

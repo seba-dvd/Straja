@@ -31,6 +31,5 @@ both fixed in several files. On a phone `localhost` is the phone itself, so sign
 
 ## Consequences
 - `KC_HOSTNAME_BACKCHANNEL_DYNAMIC` is gone: the services are told their internal addresses.
-- Keycloak reads the address when it imports the realm, which happens each time its container is created. Once its data
-  is kept (issue 9), the address must be updated at every start.
+- Keycloak stores the address in its data, so it is applied again at every start (ADR 0013).
 - `scripts/check-address.py` checks all of this against a running copy, at any address.

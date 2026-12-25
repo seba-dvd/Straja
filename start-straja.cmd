@@ -15,8 +15,11 @@ if not exist ".env" (
 )
 
 echo Starting Straja. The first start takes a few minutes...
-docker compose -f infra\docker-compose.yml -f infra\docker-compose.demo.yml --env-file .env up -d --build --wait
+set "COMPOSE=docker compose -f infra\docker-compose.yml -f infra\docker-compose.demo.yml --env-file .env"
+%COMPOSE% up -d --build --wait
 if errorlevel 1 (
+  echo.
+  %COMPOSE% logs --no-log-prefix --tail 5 setup-databases setup-keycloak
   echo.
   echo Straja did not start. The lines above say why.
   goto :failed

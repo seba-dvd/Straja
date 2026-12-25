@@ -85,5 +85,6 @@ jobs:
             docker build --build-arg MODULE=$module -t straja/$module:ci .
           done
           docker build -t straja/dashboard:ci dashboard
+          docker build -t straja/keycloak:ci infra/keycloak
           docker build -t straja/honeypot-shipper:ci agents/honeypot-shipper
       # TODO(phase5): Trivy scan, SBOM, OWASP Dependency-Check, ZAP baseline, push images.
