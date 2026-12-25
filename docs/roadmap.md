@@ -23,7 +23,7 @@ straja/
 │   ├── docker-compose.yml
 │   ├── docker-compose.demo.yml  # demo targets (nginx, ssh container, ...)
 │   ├── keycloak/
-│   ├── mysql/init/
+│   ├── mysql/                   # creates the databases, daily backup
 │   └── grafana/
 ├── docs/
 │   ├── architecture.md

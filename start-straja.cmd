@@ -19,9 +19,9 @@ set "COMPOSE=docker compose -f infra\docker-compose.yml -f infra\docker-compose.
 %COMPOSE% up -d --build --wait
 if errorlevel 1 (
   echo.
-  %COMPOSE% logs --no-log-prefix --tail 5 setup-databases setup-keycloak
+  %COMPOSE% logs --no-log-prefix --tail 5 setup-databases setup-keycloak backup
   echo.
-  echo Straja did not start. The lines above say why.
+  echo Not everything started. The lines above say why.
   goto :failed
 )
 echo.

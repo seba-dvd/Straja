@@ -27,6 +27,10 @@
 `setup-databases` creates missing schemas and users, then Keycloak starts, then `setup-keycloak` applies the address and the
 machine secrets from `.env`. Both run at every start and end by themselves (ADR 0013).
 
+## Backups
+`backup` writes all four databases to one file in `backups/` once a day. `scripts/restore.py` brings them back
+(ADR 0014).
+
 ## The Phase 1 loop
 1. monitor-service probes each due check on a virtual thread (ping, TCP, HTTP, TLS expiry) and stores the result.
 2. After `failure_threshold` consecutive failures the asset is DOWN; the reconciler signals incident-service (ADR 0003).
@@ -55,6 +59,7 @@ A practice run sends made-up events through the same steps, kept apart by their 
 - intel-service sends only public IP addresses to its providers, never private ones (ADR 0008).
 - The honeypot's client can send events and read nothing. What attackers typed is never logged (ADR 0010).
 - Secrets live only in `.env` (gitignored). The Telegram token and the provider keys never reach logs, errors or the database.
+  The machine secrets are also in Keycloak's database, so a backup is as private as `.env`.
 - The dashboard keeps tokens in memory only and is served with a strict Content-Security-Policy; roles in the UI only
   hide buttons (ADR 0007).
 - Containers: non-root, read-only root filesystem, all capabilities dropped, `no-new-privileges`.

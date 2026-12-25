@@ -1,6 +1,7 @@
 # Plan: Straja at home, and Straja for everyone
 
-- **Status:** approved on 2026-12-25, work in progress. Built so far: one address for everything (issue 8) and saved passwords (issue 9)
+- **Status:** approved on 2026-12-25, work in progress. Built so far: one address for everything (issue 8),
+  saved passwords (issue 9) and daily backups (issue 10)
 - **Work list:** the [issues](https://github.com/seba-dvd/Straja/issues), grouped by
   [milestones](https://github.com/seba-dvd/Straja/milestones)
 
@@ -27,7 +28,7 @@ The server can join at any time. Nothing waits for it.
 
 ## What stands in the way today
 
-Found in the code on 2026-12-24 and 2026-12-25. Issues 8 and 9 are solved since then:
+Found in the code on 2026-12-24 and 2026-12-25. Issues 8, 9 and 10 are solved since then:
 
 | Problem | Where | Issue |
 |---|---|---|
@@ -69,8 +70,8 @@ only the owner's own devices in and adds HTTPS.
   about 3 GB of memory today. Low power matters more than speed, because the server runs all day.
 - **Install:** Ubuntu Server LTS with automatic security updates, SSH with a key only, Docker and Tailscale. Open **no**
   ports on the router. [Issue 12](https://github.com/seba-dvd/Straja/issues/12) turns this into a guide.
-- **Move:** back up on the PC, restore on the server, and give the server the name `straja`. The address on the phone
-  stays the same.
+- **Move:** follow [Move to another computer](home-setup.md#move-to-another-computer), then give the server the name `straja`
+  in Tailscale. The address on the phone stays the same.
 - **Outside alarm:** something outside the house has to notice when the server itself is off
   ([issue 11](https://github.com/seba-dvd/Straja/issues/11)).
 

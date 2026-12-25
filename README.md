@@ -46,6 +46,8 @@ On Windows, `start-straja.cmd` and `stop-straja.cmd` do this with a double-click
 - Honeypot: follow [docs/honeypot-setup.md](docs/honeypot-setup.md). To see it work without one, open **Attacks** and
   click **Play a practice attack**.
 - Detection rules: one YAML file each in [rules/](rules/), picked up within 30 seconds.
+- Backups: one a day in `backups/`. `python scripts/restore.py` brings one back, see
+  [docs/home-setup.md](docs/home-setup.md#backups).
 
 ## Demo (Phase 1 Definition of Done)
 
@@ -75,6 +77,9 @@ cd dashboard && npm ci && npm run dev
 cd dashboard && npm run lint && npm test && npm run build
 cd agents/honeypot-shipper && python -m pytest && python -m mypy   # needs: pip install pytest mypy
 ```
+
+Against the running stack: `python scripts/check-address.py` signs in and out at the public address, and
+`python scripts/check-backup.py` restores a backup into a second, empty copy and compares both.
 
 Unit tests plus integration tests with Testcontainers (MySQL, Redis) and WireMock (Keycloak, Telegram,
 intel providers, service-to-service). Tests never reach the internet.
