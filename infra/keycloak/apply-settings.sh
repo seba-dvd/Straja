@@ -18,6 +18,7 @@ if ! answer=$(kcadm config credentials --server http://keycloak:8080 --realm mas
   echo "${answer}"
   if [[ ${answer} == *"Invalid client"* ]]; then
     echo "KEYCLOAK_ADMIN_PASSWORD in .env must stay as it was at the first start. Put the old value back."
+    echo "After restoring a backup it has to be the value from the day of that backup."
     echo "To change the password of kcadmin, use Keycloak's admin page instead."
   fi
   exit 1

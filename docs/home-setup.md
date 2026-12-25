@@ -94,6 +94,47 @@ At the first sign-in the new person chooses a password and is asked for a name a
 A yellow line there advises to replace `kcadmin` with an account of your own. You may; Straja does not need it. Leave
 `KEYCLOAK_ADMIN_PASSWORD` in `.env` as it is, because Straja still uses it when it starts.
 
+## Backups
+
+Once a day Straja writes all its data into one file in the folder `backups`, and keeps the newest 14. There is nothing to set
+up. If the PC was off, the backup is made as soon as it is on again.
+
+- **Keep a copy somewhere else.** If the disk breaks, the folder is gone too. Now and then copy the newest file **and `.env`**
+  to a USB stick. Or let Straja write to another disk, with a line like this in `.env`:
+
+  ```
+  BACKUP_DIR=E:/straja-backups
+  ```
+
+- **Keep both private.** They hold your users, your devices and the secrets of Straja.
+
+The commands below need [Python 3](https://www.python.org/downloads/). Run them in the folder of Straja, while Straja is
+running.
+
+**Make a backup now**, for example before an update. Straja never deletes these:
+
+```powershell
+python scripts/backup.py
+```
+
+**Go back to a backup.** This takes the newest one, says from when it is, and asks before it replaces anything. What is there
+now is saved first, so you can undo it. For an older one, add the name of the file:
+
+```powershell
+python scripts/restore.py
+```
+
+After that everyone signs in with the password they had on the day of the backup. Only use files you made yourself: a backup
+can change everything in the databases.
+
+### Move to another computer
+
+1. On the old computer, make a backup with `python scripts/backup.py`, then double-click `stop-straja.cmd`.
+2. On the new one, install Docker and Python, download Straja, and copy `.env` from the old computer into its folder.
+3. Start Straja there once, copy the backup file into its folder `backups`, and run `python scripts/restore.py`.
+
+Never use a backup in a version of Straja that is older than the one that made it.
+
 ## If something looks wrong
 
 - **"The address of Straja is not set correctly"**: compare `STRAJA_URL` in `.env` with the example in
@@ -105,6 +146,9 @@ A yellow line there advises to replace `kcadmin` with an account of your own. Yo
 - **Everything goes offline at once**: the PC probably lost its own network connection.
 - **You forgot your password**: see [People and passwords](#people-and-passwords).
 - **`setup-databases` and `setup-keycloak` have stopped**: that is normal. They run for a moment at every start.
+- **`backup` is unhealthy**: there is no backup from the last 26 hours. The reason is in its log:
+  `docker compose -p straja logs --tail 5 backup`. On Linux the folder has to belong to the user in `BACKUP_USER`, which is
+  `1000:1000` unless you set another one.
 
 ## Optional
 
