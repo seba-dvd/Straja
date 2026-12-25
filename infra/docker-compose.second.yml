@@ -1,0 +1,49 @@
+# A second copy of Straja next to the first one, for scripts/check-backup.py.
+# Only its dashboard gets a port, it needs less memory, and it never sends messages or asks a provider.
+# Its data is only in memory, so nothing is left when it is removed.
+
+x-less-memory: &less-memory
+  JAVA_TOOL_OPTIONS: "-Xmx200m -XX:+ExitOnOutOfMemoryError"
+
+services:
+  mysql:
+    command: ["--default-time-zone=+00:00", "--performance-schema=OFF"]
+    volumes: !reset []
+    tmpfs:
+      - /var/lib/mysql
+
+  redis:
+    tmpfs:
+      - /data
+
+  keycloak:
+    environment:
+      JAVA_OPTS_KC_HEAP: "-XX:MaxHeapSize=400m"
+    ports: !reset []
+
+  monitor-service:
+    environment: *less-memory
+
+  incident-service:
+    environment:
+      <<: *less-memory
+      TELEGRAM_BOT_TOKEN: ""
+      TELEGRAM_CHAT_ID: ""
+      INCIDENT_CLIENT_SECRET: ""
+      ATTACK_LOOKUPS_ENABLED: ""
+
+  intel-service:
+    environment:
+      <<: *less-memory
+      ABUSEIPDB_API_KEY: ""
+      VIRUSTOTAL_API_KEY: ""
+      MAXMIND_ACCOUNT_ID: ""
+      MAXMIND_LICENSE_KEY: ""
+
+  gateway:
+    environment: *less-memory
+    ports: !reset []
+
+  dashboard:
+    ports: !override
+      - "127.0.0.1:5273:8080"
